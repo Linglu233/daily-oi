@@ -17,23 +17,91 @@ export function addDays(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate
 export function newProfile(uid,name=''){return {uid:String(uid),name:name||'洛谷用户 '+uid,sync:{passed:[],attempted:[],complete:false,status:'never',source:'',lastSuccess:null},plans:[],tasks:[],localAC:[],notes:{},mastery:{},reviews:[],events:[],contests:[],preferences:{excludeAttempted:true,minutes:60,days:[1,2,3,4,5],goal:'CSP-S',review:true}};}
 export function reliable(sync,now=Date.now()){return !!(sync?.complete&&sync.lastSuccess&&now-new Date(sync.lastSuccess).getTime()<DAY&&sync.status==='ok');}
 export function exclusions(p,{exceptTask=null}={}){return new Set([...(p.sync?.passed||[]),...(p.preferences?.excludeAttempted!==false?p.sync?.attempted||[]:[]),...(p.localAC||[]),...p.tasks.filter(t=>t.id!==exceptTask).map(t=>t.problemId)].map(normalizeId));}
+export const PLAN_ORDER_VERSION=2;
+const FOUNDATION_IDS=['P8306','P2249','P1048','P1616','P1757','P3374','P3368','P3367','P5788','P1886','P4779','P3366','P3375','P3385','P3379','P3386','P3376','P3381','P3383','P3388','P3387','P3807','P3811','P4777','P4783','P3369','P3391','P3384','P3372','P3373','P3834','P3808','P3796','P3805','P3809','P6139','P1226','P3370','P3865'];
+const FOUNDATION_RANK=new Map(FOUNDATION_IDS.map((id,i)=>[id,i]));
+const APPLICATION_RANK=new Map([['P10470',0],['P5755',1]]);
+export function trainingStage(problem={}){
+ const named=/【模[板版]】|\[模板\]|^模板(?:题|：|\s)/.test(problem.title||'');
+ const foundation=FOUNDATION_RANK.has(problem.problemId);
+ const template=named||foundation||problem.trainingStage==='template';
+ return {key:template?'template':'application',rank:template?0:1,label:template?(named?'模板练习':'基础模板练习'):'应用练习',source:named?'题名明确标注':foundation?'基础模板编排清单':problem.trainingStage==='template'?'题库教学标注':'应用训练编排',priority:template?(FOUNDATION_RANK.get(problem.problemId)??1000):(APPLICATION_RANK.get(problem.problemId)??1000)};
+}
+export function compareTrainingProblems(a,b){
+ const level=(Number(a.difficulty)||9)-(Number(b.difficulty)||9);if(level)return level;
+ const x=trainingStage(a),y=trainingStage(b);if(x.rank!==y.rank)return x.rank-y.rank;if(x.priority!==y.priority)return x.priority-y.priority;
+ const specificity=(a.nodeIds?.length||0)-(b.nodeIds?.length||0);if(specificity)return specificity;
+ return (a.order??0)-(b.order??0)||String(a.problemId).localeCompare(String(b.problemId),'en',{numeric:true});
+}
+export function difficultyBounds(problem,config){
+ const matched=(config.topics||[]).includes(problem.topic)?problem.topic:(problem.topics||[]).find(t=>(config.topics||[]).includes(t));
+ const first=Number(config.nodeIds?.length?(config.level||3):(config.levels?.[matched]||config.levels?.[problem.topic]||config.level||3));
+ const last=config.difficultyMode==='progressive'?Number(config.targetLevel??first):first;
+ return {first,last};
+}
 export function eligible(p,bank,config,{exceptTask=null,manualIds=[]}={}){
- const excluded=exclusions(p,{exceptTask}),manual=new Set(manualIds.map(normalizeId));
- const trusted=reliable(p.sync);
- return bank.filter(q=>q.verificationStatus==='verified'&&!excluded.has(q.problemId)&&(trusted||manual.has(q.problemId))&&(config.nodeIds?.length?[...(q.nodeIds||[]),...(q.userNodeIds||[])].some(id=>config.nodeIds.includes(id)):(q.topics||[q.topic]).some(t=>config.topics.includes(t))&&(!config.knowledgeIds||config.knowledgeIds.includes(q.knowledgeId)||config.allowCatalog&&q.knowledgeId==='catalog'))&&q.difficulty===(Number(config.levels?.[q.topic]||config.level||3))&&q.estimatedMinutes<=Number(config.minutes||60)).sort((a,b)=>(a.order??0)-(b.order??0));
+ const excluded=exclusions(p,{exceptTask}),manual=new Set(manualIds.map(normalizeId)),trusted=reliable(p.sync);
+ return bank.filter(q=>{
+  if(q.verificationStatus!=='verified'||excluded.has(q.problemId)||(!trusted&&!manual.has(q.problemId)))return false;
+  const match=config.nodeIds?.length?[...(q.nodeIds||[]),...(q.userNodeIds||[])].some(id=>config.nodeIds.includes(id)):(q.topics||[q.topic]).some(t=>config.topics.includes(t))&&(!config.knowledgeIds||config.knowledgeIds.includes(q.knowledgeId)||config.allowCatalog&&q.knowledgeId==='catalog');
+  const {first,last}=difficultyBounds(q,config);
+  return match&&q.difficulty>=first&&q.difficulty<=last&&q.estimatedMinutes<=Number(config.minutes||60);
+ }).sort(compareTrainingProblems);
+}
+function pickDifficultyStage(bucket,count){
+ const templates=bucket.filter(q=>trainingStage(q).key==='template'),applications=bucket.filter(q=>trainingStage(q).key!=='template');
+ const templateCount=Math.min(templates.length,count===1?1:Math.max(1,Math.ceil(count/3)));
+ const result=templates.slice(0,templateCount).concat(applications.slice(0,count-templateCount));
+ const ids=new Set(result.map(q=>q.problemId));for(const q of bucket){if(result.length>=count)break;if(!ids.has(q.problemId)){result.push(q);ids.add(q.problemId);}}
+ return result;
+}
+export function selectTrainingProblems(candidates,count){
+ const total=Math.min(count,candidates.length);if(!total)return [];
+ const buckets=new Map();for(const q of [...candidates].sort(compareTrainingProblems)){if(!buckets.has(q.difficulty))buckets.set(q.difficulty,[]);buckets.get(q.difficulty).push(q);}
+ const levels=[...buckets.keys()].sort((a,b)=>a-b).slice(0,total),result=[];
+ for(let i=0;i<levels.length;i++){const quota=Math.floor(total/levels.length)+(i<total%levels.length?1:0);result.push(...pickDifficultyStage(buckets.get(levels[i]),quota));}
+ const chosen=new Set(result.map(q=>q.problemId));for(const q of candidates){if(result.length>=total)break;if(!chosen.has(q.problemId)){result.push(q);chosen.add(q.problemId);}}
+ return result.sort(compareTrainingProblems);
+}
+export function validDateKey(value){return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(new Date(value+'T12:00:00').getTime())&&dateKey(new Date(value+'T12:00:00'))===value;}
+function validateStudyDays(days){if(!Array.isArray(days)||!days.length||!days.every(x=>Number.isInteger(x)&&x>=0&&x<=6))throw new Error('请至少选择一个有效学习日。');}
+export function reservedContestDates(p){
+ const dates=new Set();for(const c of p.contests||[]){if(!['已安排','已完成'].includes(c.status))continue;const start=new Date(c.start),end=new Date(new Date(c.end).getTime()-1);if(Number.isNaN(start.getTime())||Number.isNaN(end.getTime())){if(validDateKey(c.date))dates.add(c.date);continue;}let cursor=dateKey(start),last=dateKey(end);for(let i=0;cursor<=last&&i<3660;i++){dates.add(cursor);cursor=addDays(cursor,1);}}
+ return dates;
+}
+export function assignStudyDates(p,count,config,{ignoreTaskIds=[],extraBlockedDates=[]}={}){
+ validateStudyDays(config.days);if(!validDateKey(config.start))throw new Error('开始日期不是有效的日历日期。');
+ const ignored=new Set(ignoreTaskIds),occupied=new Set();for(const t of p.tasks||[]){if(ignored.has(t.id))continue;if(validDateKey(t.date))occupied.add(t.date);if(t.status==='已通过'&&t.passedAt){const d=new Date(t.passedAt);if(!Number.isNaN(d.getTime()))occupied.add(dateKey(d));}}
+ const contests=reservedContestDates(p);for(const d of extraBlockedDates)if(validDateKey(d))contests.add(d);const dates=[],skipped={rest:0,contest:0,occupied:0};let cursor=config.start,guard=0;
+ while(dates.length<count){if(++guard>36500)throw new Error('无法在可用学习日内安排，请检查日期、比赛和已有任务。');if(!config.days.includes(new Date(cursor+'T12:00:00').getDay()))skipped.rest++;else if(contests.has(cursor))skipped.contest++;else if(occupied.has(cursor))skipped.occupied++;else{dates.push(cursor);occupied.add(cursor);}cursor=addDays(cursor,1);}
+ return {dates,skipped};
 }
 export function generatePlan(p,bank,config,options={}){
  if(!config.name?.trim()||!config.topics?.length)throw new Error('请填写计划名称并选择专题。');
- if(!/^\d{4}-\d{2}-\d{2}$/.test(config.start)||!Number.isInteger(Number(config.count))||Number(config.count)<1||Number(config.count)>180)throw new Error('日期或任务数量不正确。');
- if(!config.days?.length||!config.days.every(x=>Number.isInteger(x)&&x>=0&&x<=6))throw new Error('请至少选择一个学习日。');
- const candidates=eligible(p,bank,config,options),n=Math.min(Number(config.count),candidates.length);
- if(!n)throw new Error(reliable(p.sync)?'符合专题、难度、时间与去重要求的题目不足。请扩充题库或明确调整设置。':'没有可靠且新鲜的完整历史记录。请同步、导入，或在计划中明确确认单题未做过。');
- const pid=crypto.randomUUID(),tasks=[];let date=config.start;
- for(let i=0;i<n;i++){
-  while(!config.days.includes(new Date(date+'T12:00:00').getDay()))date=addDays(date,1);
-  const q=candidates[i];tasks.push({id:crypto.randomUUID(),planId:pid,problemId:q.problemId,date,status:'尚未开始',minutes:0,createdAt:new Date().toISOString(),verification:reliable(p.sync)?'完整历史去重':'单题手动确认',passedAt:null});date=addDays(date,1);
+ if(!validDateKey(config.start)||!Number.isInteger(Number(config.count))||Number(config.count)<1||Number(config.count)>180)throw new Error('日期或任务数量不正确。');
+ validateStudyDays(config.days);
+ if(config.difficultyMode==='progressive'){
+  const target=Number(config.targetLevel),starts=config.nodeIds?.length?[Number(config.level||3)]:(config.topics||[]).map(t=>Number(config.levels?.[t]||config.level||3));
+  if(!Number.isInteger(target)||target<1||target>8||starts.some(x=>!Number.isInteger(x)||x<1||x>8||x>target))throw new Error('目标难度应在 1～8 级之间，且不能低于起点难度。');
  }
- return {plan:{id:pid,...config,createdAt:new Date().toISOString(),paused:false},tasks,shortage:Number(config.count)-n};
+ const candidates=eligible(p,bank,config,options),selected=selectTrainingProblems(candidates,Number(config.count));
+ if(!selected.length)throw new Error(reliable(p.sync)?'符合专题、难度、时间与去重要求的题目不足。请扩充题库或明确调整设置。':'没有可靠且新鲜的完整历史记录。请同步、导入，或在计划中明确确认单题未做过。');
+ const pid=crypto.randomUUID(),schedule=assignStudyDates(p,selected.length,config);
+ const tasks=selected.map((q,i)=>{const phase=trainingStage(q);return {id:crypto.randomUUID(),planId:pid,problemId:q.problemId,date:schedule.dates[i],sequence:i+1,status:'尚未开始',minutes:0,trainingStage:phase.key,trainingStageLabel:phase.label,orderingReason:'按难度递进，同难度先模板再应用；'+phase.source,createdAt:new Date().toISOString(),verification:reliable(p.sync)?'完整历史去重':'单题手动确认',passedAt:null};});
+ return {plan:{...config,id:pid,createdAt:new Date().toISOString(),paused:false,orderingVersion:PLAN_ORDER_VERSION,orderingRule:'difficulty-then-template'},tasks,shortage:Number(config.count)-tasks.length,schedule: schedule.skipped,levels:[...new Set(selected.map(q=>q.difficulty))]};
+}
+export function reorderPlan(p,bank,planId,{fromDate=dateKey()}={}){
+ const plan=p.plans.find(x=>x.id===planId);if(!plan)throw new Error('学习计划不存在。');validateStudyDays(plan.days);if(!validDateKey(fromDate))throw new Error('重排开始日期无效。');
+ const lookup=new Map(bank.map(q=>[q.problemId,q])),pending=p.tasks.filter(t=>t.planId===planId&&t.status!=='已通过');
+ const records=pending.map((task,index)=>({task,problem:lookup.get(task.problemId)||{problemId:task.problemId,title:task.problemId,difficulty:9,order:index}})).sort((a,b)=>compareTrainingProblems(a.problem,b.problem));
+ const first=validDateKey(plan.start)&&plan.start>fromDate?plan.start:fromDate;
+ const schedule=assignStudyDates(p,records.length,{start:first,days:plan.days},{ignoreTaskIds:pending.map(t=>t.id)}),changes=[];
+ records.forEach(({task,problem},i)=>{const before=task.date,phase=trainingStage(problem);if(before!==schedule.dates[i])changes.push({taskId:task.id,problemId:task.problemId,from:before,to:schedule.dates[i]});Object.assign(task,{date:schedule.dates[i],sequence:i+1,trainingStage:phase.key,trainingStageLabel:phase.label,orderingReason:'按难度递进，同难度先模板再应用；'+phase.source});});
+ plan.orderingVersion=PLAN_ORDER_VERSION;plan.orderingRule='difficulty-then-template';plan.lastOptimizedAt=new Date().toISOString();
+ return {planId,changes,taskCount:records.length,orderedTasks:records.map(x=>x.task),skipped:schedule.skipped};
+}
+export function migratePlanOrdering(p,bank,{fromDate=dateKey()}={}){
+ const results=[];for(const plan of p.plans||[])if(plan.orderingVersion!==PLAN_ORDER_VERSION&&!plan.paused)results.push(reorderPlan(p,bank,plan.id,{fromDate}));return results;
 }
 export function taskConflict(p,t){
  if(t.status==='已通过')return null;

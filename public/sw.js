@@ -1,4 +1,4 @@
-const CACHE='dailyoi-v1.2.1';
+const CACHE='dailyoi-v1.3.0';
 const FILES=['/','/index.html','/app.mjs','/core.mjs','/knowledge.mjs','/styles.css','/bank.json','/difficulties.json','/catalog-manifest.json','/atlas.json','/atlas-ui.mjs','/catalog.mjs','/competition.mjs','/contests.json','/node-coverage.csv','/icon.svg','/manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
