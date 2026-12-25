@@ -1,0 +1,757 @@
+{
+  "version": "1.2",
+  "pages": {
+    "P": 346,
+    "B": 25
+  },
+  "listed": {
+    "P": 17286,
+    "B": 1213
+  },
+  "excluded": {
+    "source": 1025,
+    "notPublic": 0,
+    "unrated": 282,
+    "unsupported": 34
+  },
+  "checkedAt": "2026-12-25T14:54:46.604Z",
+  "records": 17158,
+  "uDiscovery": "公开列表请求 type=U 回退到 type=luogu，未提供公开 U 题索引。仅支持用户提供已授权公开 U 链接逐条核验，不枚举私有编号。",
+  "statistics": {
+    "nodes": 146,
+    "covered": 26,
+    "below": 120,
+    "problemCount": 17158,
+    "types": {
+      "P": 15951,
+      "B": 1207
+    }
+  },
+  "classificationSource": "用户提供 ICPC算法星图-2.8-跨平台绑定版.zip",
+  "matchingPolicy": "明确题单关联、进阶节点官方算法标签、题名关键词；入门细分节点不能仅凭共享语言入门标签扩大计数。关联候选未逐题人工审校。",
+  "allNodesAtLeast300": false,
+  "target": 300,
+  "missingNodes": [
+    {
+      "id": "star-diff",
+      "title": "差分",
+      "total": 222,
+      "missing": 78
+    },
+    {
+      "id": "star-two",
+      "title": "双指针与滑动窗口",
+      "total": 225,
+      "missing": 75
+    },
+    {
+      "id": "star-recur",
+      "title": "递归与回溯基础",
+      "total": 203,
+      "missing": 97
+    },
+    {
+      "id": "star-stack",
+      "title": "栈",
+      "total": 127,
+      "missing": 173
+    },
+    {
+      "id": "star-queue",
+      "title": "队列",
+      "total": 149,
+      "missing": 151
+    },
+    {
+      "id": "star-heap",
+      "title": "堆与优先队列",
+      "total": 232,
+      "missing": 68
+    },
+    {
+      "id": "star-mono",
+      "title": "单调栈与单调队列",
+      "total": 277,
+      "missing": 23
+    },
+    {
+      "id": "star-st",
+      "title": "ST 表与 RMQ",
+      "total": 145,
+      "missing": 155
+    },
+    {
+      "id": "star-persist",
+      "title": "可持久化线段树",
+      "total": 169,
+      "missing": 131
+    },
+    {
+      "id": "star-balanced",
+      "title": "平衡树与 Treap",
+      "total": 228,
+      "missing": 72
+    },
+    {
+      "id": "star-mo",
+      "title": "莫队",
+      "total": 110,
+      "missing": 190
+    },
+    {
+      "id": "star-knapsack",
+      "title": "背包 DP",
+      "total": 254,
+      "missing": 46
+    },
+    {
+      "id": "star-interval",
+      "title": "区间 DP",
+      "total": 111,
+      "missing": 189
+    },
+    {
+      "id": "star-lis",
+      "title": "LIS 与序列 DP",
+      "total": 101,
+      "missing": 199
+    },
+    {
+      "id": "star-digit",
+      "title": "数位 DP",
+      "total": 100,
+      "missing": 200
+    },
+    {
+      "id": "star-mask",
+      "title": "状压 DP",
+      "total": 273,
+      "missing": 27
+    },
+    {
+      "id": "star-graph",
+      "title": "图的表示与建模",
+      "total": 244,
+      "missing": 56
+    },
+    {
+      "id": "star-topo",
+      "title": "拓扑排序",
+      "total": 139,
+      "missing": 161
+    },
+    {
+      "id": "star-negative",
+      "title": "负权最短路与差分约束",
+      "total": 37,
+      "missing": 263
+    },
+    {
+      "id": "star-floyd",
+      "title": "Floyd 全源最短路",
+      "total": 42,
+      "missing": 258
+    },
+    {
+      "id": "star-mst",
+      "title": "最小生成树",
+      "total": 210,
+      "missing": 90
+    },
+    {
+      "id": "star-tree",
+      "title": "树与 DFS 序",
+      "total": 132,
+      "missing": 168
+    },
+    {
+      "id": "star-hld",
+      "title": "重链剖分",
+      "total": 295,
+      "missing": 5
+    },
+    {
+      "id": "star-scc",
+      "title": "强连通分量与缩点",
+      "total": 143,
+      "missing": 157
+    },
+    {
+      "id": "star-bridge",
+      "title": "割点与桥",
+      "total": 74,
+      "missing": 226
+    },
+    {
+      "id": "star-match",
+      "title": "二分图匹配",
+      "total": 191,
+      "missing": 109
+    },
+    {
+      "id": "star-flow",
+      "title": "最大流与最小割",
+      "total": 245,
+      "missing": 55
+    },
+    {
+      "id": "star-costflow",
+      "title": "最小费用最大流",
+      "total": 89,
+      "missing": 211
+    },
+    {
+      "id": "star-twosat",
+      "title": "2-SAT",
+      "total": 27,
+      "missing": 273
+    },
+    {
+      "id": "star-euler",
+      "title": "欧拉路径与回路",
+      "total": 50,
+      "missing": 250
+    },
+    {
+      "id": "star-centroid",
+      "title": "点分治",
+      "total": 82,
+      "missing": 218
+    },
+    {
+      "id": "star-kmp",
+      "title": "KMP",
+      "total": 73,
+      "missing": 227
+    },
+    {
+      "id": "star-trie",
+      "title": "字典树 Trie",
+      "total": 141,
+      "missing": 159
+    },
+    {
+      "id": "star-ac",
+      "title": "AC 自动机",
+      "total": 58,
+      "missing": 242
+    },
+    {
+      "id": "star-manacher",
+      "title": "Manacher 回文",
+      "total": 43,
+      "missing": 257
+    },
+    {
+      "id": "star-sa",
+      "title": "后缀数组与 LCP",
+      "total": 77,
+      "missing": 223
+    },
+    {
+      "id": "star-sam",
+      "title": "后缀自动机",
+      "total": 56,
+      "missing": 244
+    },
+    {
+      "id": "star-gcd",
+      "title": "整除与最大公约数",
+      "total": 136,
+      "missing": 164
+    },
+    {
+      "id": "star-sieve",
+      "title": "素数筛",
+      "total": 215,
+      "missing": 85
+    },
+    {
+      "id": "star-exgcd",
+      "title": "扩展欧几里得",
+      "total": 39,
+      "missing": 261
+    },
+    {
+      "id": "star-inverse",
+      "title": "乘法逆元",
+      "total": 96,
+      "missing": 204
+    },
+    {
+      "id": "star-crt",
+      "title": "中国剩余定理",
+      "total": 34,
+      "missing": 266
+    },
+    {
+      "id": "star-matrix",
+      "title": "矩阵快速幂",
+      "total": 228,
+      "missing": 72
+    },
+    {
+      "id": "star-gauss",
+      "title": "高斯消元",
+      "total": 108,
+      "missing": 192
+    },
+    {
+      "id": "star-xor",
+      "title": "异或线性基",
+      "total": 55,
+      "missing": 245
+    },
+    {
+      "id": "star-game",
+      "title": "公平组合游戏与 SG",
+      "total": 200,
+      "missing": 100
+    },
+    {
+      "id": "star-hull",
+      "title": "凸包",
+      "total": 112,
+      "missing": 188
+    },
+    {
+      "id": "star-calipers",
+      "title": "旋转卡壳",
+      "total": 13,
+      "missing": 287
+    },
+    {
+      "id": "star-fft",
+      "title": "FFT 与卷积",
+      "total": 113,
+      "missing": 187
+    },
+    {
+      "id": "star-ntt",
+      "title": "NTT",
+      "total": 152,
+      "missing": 148
+    },
+    {
+      "id": "star-poly",
+      "title": "多项式进阶",
+      "total": 213,
+      "missing": 87
+    },
+    {
+      "id": "star-divblock",
+      "title": "整除分块",
+      "total": 62,
+      "missing": 238
+    },
+    {
+      "id": "star-mobius",
+      "title": "莫比乌斯反演",
+      "total": 90,
+      "missing": 210
+    },
+    {
+      "id": "star-prob",
+      "title": "概率与期望 DP",
+      "total": 270,
+      "missing": 30
+    },
+    {
+      "id": "star-math-phi",
+      "title": "欧拉函数与互质计数",
+      "total": 47,
+      "missing": 253
+    },
+    {
+      "id": "star-math-congruence",
+      "title": "线性同余与不定方程",
+      "total": 40,
+      "missing": 260
+    },
+    {
+      "id": "star-math-lucas",
+      "title": "Lucas 定理与大组合数",
+      "total": 35,
+      "missing": 265
+    },
+    {
+      "id": "star-math-inclusion",
+      "title": "容斥原理",
+      "total": 253,
+      "missing": 47
+    },
+    {
+      "id": "star-math-catalan",
+      "title": "Catalan 数与括号计数",
+      "total": 29,
+      "missing": 271
+    },
+    {
+      "id": "star-math-stirling",
+      "title": "Stirling 数与集合划分",
+      "total": 37,
+      "missing": 263
+    },
+    {
+      "id": "star-math-markov",
+      "title": "随机过程与状态转移",
+      "total": 11,
+      "missing": 289
+    },
+    {
+      "id": "star-math-det",
+      "title": "行列式与矩阵树定理",
+      "total": 30,
+      "missing": 270
+    },
+    {
+      "id": "star-math-geometry",
+      "title": "向量叉积与线段相交",
+      "total": 31,
+      "missing": 269
+    },
+    {
+      "id": "star-math-dirichlet",
+      "title": "积性函数与 Dirichlet 卷积",
+      "total": 18,
+      "missing": 282
+    },
+    {
+      "id": "star-math-dujiao",
+      "title": "杜教筛与数论函数前缀和",
+      "total": 18,
+      "missing": 282
+    },
+    {
+      "id": "star-math-fwt",
+      "title": "FWT 与位运算卷积",
+      "total": 45,
+      "missing": 255
+    },
+    {
+      "id": "star-math-gaussxor",
+      "title": "异或方程组与 GF(2) 消元",
+      "total": 110,
+      "missing": 190
+    },
+    {
+      "id": "star-slopeDP",
+      "title": "斜率优化与决策单调性",
+      "total": 115,
+      "missing": 185
+    },
+    {
+      "id": "star-intro-output",
+      "title": "程序骨架与固定输出",
+      "total": 5,
+      "missing": 295
+    },
+    {
+      "id": "star-intro-input",
+      "title": "整数输入与变量",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-types",
+      "title": "数值类型与转换",
+      "total": 5,
+      "missing": 295
+    },
+    {
+      "id": "star-intro-operators",
+      "title": "四则运算与优先级",
+      "total": 21,
+      "missing": 279
+    },
+    {
+      "id": "star-intro-division",
+      "title": "整除、取余与向上取整",
+      "total": 4,
+      "missing": 296
+    },
+    {
+      "id": "star-intro-decimals",
+      "title": "浮点计算与小数位数",
+      "total": 9,
+      "missing": 291
+    },
+    {
+      "id": "star-intro-digits",
+      "title": "数字拆位与重组",
+      "total": 5,
+      "missing": 295
+    },
+    {
+      "id": "star-intro-compare",
+      "title": "关系运算与双分支",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-logic",
+      "title": "布尔表达式与复合条件",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-branches",
+      "title": "多分支与分段规则",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-calendar",
+      "title": "日期、时间与进位",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-for",
+      "title": "已知次数的 for 循环",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-count",
+      "title": "计数、分类与最值",
+      "total": 13,
+      "missing": 287
+    },
+    {
+      "id": "star-intro-while",
+      "title": "未知次数的 while 循环",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-nested",
+      "title": "双重循环与图形行列",
+      "total": 4,
+      "missing": 296
+    },
+    {
+      "id": "star-intro-arrays",
+      "title": "一维数组与索引",
+      "total": 4,
+      "missing": 296
+    },
+    {
+      "id": "star-intro-frequency",
+      "title": "频数表与去重",
+      "total": 6,
+      "missing": 294
+    },
+    {
+      "id": "star-intro-runs",
+      "title": "连续段与滑动状态",
+      "total": 4,
+      "missing": 296
+    },
+    {
+      "id": "star-intro-matrix",
+      "title": "二维数组与行列遍历",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-grid",
+      "title": "网格坐标与边界",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-char",
+      "title": "字符编码与大小写",
+      "total": 8,
+      "missing": 292
+    },
+    {
+      "id": "star-intro-string",
+      "title": "字符串遍历与切片",
+      "total": 66,
+      "missing": 234
+    },
+    {
+      "id": "star-intro-tokens",
+      "title": "整行读入与分词",
+      "total": 7,
+      "missing": 293
+    },
+    {
+      "id": "star-intro-mirror",
+      "title": "回文与首尾指针",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-func",
+      "title": "函数、参数与返回值",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-records",
+      "title": "结构体建模与多字段",
+      "total": 43,
+      "missing": 257
+    },
+    {
+      "id": "star-intro-simulate",
+      "title": "按规则模拟状态变化",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-vector",
+      "title": "vector 与动态长度",
+      "total": 4,
+      "missing": 296
+    },
+    {
+      "id": "star-intro-enumerate",
+      "title": "枚举候选与检验",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-complexity",
+      "title": "数据范围与复杂度估算",
+      "total": 4,
+      "missing": 296
+    },
+    {
+      "id": "star-intro-recursion",
+      "title": "递归基与调用栈",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-recurrence",
+      "title": "线性递推与初值",
+      "total": 21,
+      "missing": 279
+    },
+    {
+      "id": "star-intro-permutation",
+      "title": "回溯枚举排列",
+      "total": 5,
+      "missing": 295
+    },
+    {
+      "id": "star-intro-subset",
+      "title": "子集与组合枚举",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-sort",
+      "title": "一维排序与比较",
+      "total": 71,
+      "missing": 229
+    },
+    {
+      "id": "star-intro-sort-record",
+      "title": "多关键字排序与并列",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-prefix",
+      "title": "前缀和与区间查询",
+      "total": 14,
+      "missing": 286
+    },
+    {
+      "id": "star-intro-binary",
+      "title": "有序数组的边界二分",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-binary-answer",
+      "title": "单调判定与二分答案",
+      "total": 2,
+      "missing": 298
+    },
+    {
+      "id": "star-intro-greedy",
+      "title": "排序后的局部最优",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-set",
+      "title": "集合运算与成员查询",
+      "total": 47,
+      "missing": 253
+    },
+    {
+      "id": "star-intro-map",
+      "title": "键值映射与字典",
+      "total": 18,
+      "missing": 282
+    },
+    {
+      "id": "star-intro-stack",
+      "title": "栈和括号匹配",
+      "total": 16,
+      "missing": 284
+    },
+    {
+      "id": "star-intro-queue",
+      "title": "队列与循环报数",
+      "total": 9,
+      "missing": 291
+    },
+    {
+      "id": "star-intro-graph",
+      "title": "邻接表建图",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-dfs",
+      "title": "深度优先遍历与回退",
+      "total": 11,
+      "missing": 289
+    },
+    {
+      "id": "star-intro-bfs",
+      "title": "广度优先与最少步数",
+      "total": 7,
+      "missing": 293
+    },
+    {
+      "id": "star-intro-gcd",
+      "title": "辗转相除与公倍数",
+      "total": 58,
+      "missing": 242
+    },
+    {
+      "id": "star-intro-prime",
+      "title": "试除、素数与因子",
+      "total": 4,
+      "missing": 296
+    },
+    {
+      "id": "star-intro-sieve",
+      "title": "批量筛质数",
+      "total": 3,
+      "missing": 297
+    },
+    {
+      "id": "star-intro-radix",
+      "title": "进制表示与转换",
+      "total": 29,
+      "missing": 271
+    },
+    {
+      "id": "star-intro-dp",
+      "title": "一维状态与最值转移",
+      "total": 5,
+      "missing": 295
+    }
+  ],
+  "caveat": "全公开 P/B 目录已经检查；每节点300道真实对应题的条件没有全部达到。U 题无公开索引，支持用户给定公开链接逐条核验。目录标签 / 题名只是候选关联。"
+}

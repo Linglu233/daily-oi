@@ -1,0 +1,14 @@
+{
+  "name": "daily-oi-local",
+  "version": "1.2.1",
+  "private": true,
+  "type": "module",
+  "description": "每日刷题 · 无依赖本地版",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs --open",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
