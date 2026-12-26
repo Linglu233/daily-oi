@@ -4,3 +4,48 @@
 @media(max-width:850px){.grid2,.grid-equal{grid-template-columns:1fr}.sidebar{width:64px;padding:23px 8px}.layout{grid-template-columns:64px 1fr}.brand{padding:0 7px 25px}.brand img{width:32px}.brand>span,.nav-label,.nav-btn span,.local-label{display:none}.nav-btn{justify-content:center;padding:13px 8px}.top-actions{gap:9px}.profile-btn .profile-name{display:none}.topbar{height:65px}.knowledge-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content{padding:22px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.calendar-cell{min-height:78px;padding:6px 4px}}
 @media(max-width:520px){.topbar{padding:0 15px}.breadcrumb{font-size:10px}.top-actions .streak{display:none}.content{padding:20px 13px}.page-heading{align-items:flex-start;gap:8px}h1{font-size:21px}.page-heading>.btn{font-size:10px;padding:7px 9px}.subtitle{font-size:10px}.card{padding:16px}.knowledge-grid,.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}.hero-title{font-size:21px}.hero-meta{gap:10px}.week{gap:3px}.week-day{padding:9px 0}.week-day small{font-size:8px}.steps{flex-wrap:wrap;row-gap:9px}.step{flex-basis:50%;font-size:10px}.calendar-cell{min-height:65px;font-size:10px}.calendar-cell .tag{font-size:8px}.calendar-label{padding:8px 0}.bind-points{gap:8px;flex-wrap:wrap}dialog{padding:22px}.row.wrap .btn{flex-grow:1}.stat .value{font-size:26px}}
 .node-count{font-size:38px;font-weight:700;margin:18px 0 10px;color:var(--blue)}.node-count small{font-size:14px;font-weight:400}select[multiple]{min-height:180px;white-space:normal;width:100%}select[multiple] option{padding:6px}.atlas-notes{white-space:pre-wrap}#atlas-search{min-width:230px;flex:1}#atlas-category{max-width:260px}.contest-cal-tag{background:#8f62d515;color:#9c6de2;border-color:#8f62d530}
+
+
+.plan-form{margin-top:18px}
+.plan-fields{gap:12px 16px}
+.plan-fields .field{margin:0}
+.plan-section{border:0;border-top:1px solid var(--border);min-width:0;padding:12px 0 0;margin:18px 0 0}
+.plan-section legend{padding-right:10px;font-weight:600}
+.plan-days,.plan-modes,.plan-choices{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.plan-days label,.plan-modes label,.plan-choices label{position:relative;cursor:pointer}
+.plan-days input,.plan-modes input,.plan-choices input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.plan-days label span,.plan-modes label span,.plan-choices label span{display:block;border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--muted)}
+.plan-days input:checked+span,.plan-modes input:checked+span,.plan-choices input:checked+span{border-color:var(--blue);background:var(--soft);color:var(--blue)}
+.plan-days input:focus-visible+span,.plan-modes input:focus-visible+span,.plan-choices input:focus-visible+span{outline:2px solid var(--blue);outline-offset:2px}
+.plan-choices{margin-top:12px}
+.plan-topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 14px;align-items:start}
+.plan-topic .chip-list{gap:2px 8px}
+.plan-topic label.checkbox{margin:4px 0}
+.plan-options{margin:12px 0 0;padding:9px 11px}
+.plan-options textarea{min-height:56px}
+.plan-form .form-error:empty{display:none}
+.plan-form .form-footer{margin-top:15px;padding-top:12px}
+.plan-nodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px 16px;max-height:215px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:10px}
+.plan-nodes h3{color:var(--muted);font-size:11px;margin-bottom:4px}
+.plan-nodes label:not([hidden]){display:flex;align-items:center;gap:4px;padding:5px 0;cursor:pointer;font-size:12px}
+.plan-nodes small{margin-left:auto;white-space:nowrap}
+#plan-node-count{display:block;margin-top:6px}
+.plan-preview{max-height:min(48vh,420px);margin-top:12px}
+.plan-row{display:grid;grid-template-columns:86px minmax(0,1fr) auto;padding:9px 2px;font-size:13px}
+.plan-row time{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.task-study .prose{max-width:76ch}
+.task-study .prose:empty{display:none}
+.task-study .tabs:has(+.prose:empty){border:0;margin:0;padding-bottom:0}
+.task-study .tab .icon{width:14px;height:14px}
+@media(max-width:540px){
+  .plan-form .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .plan-form .form-grid .wide{grid-column:1/-1}
+  .plan-days{gap:4px}
+  .plan-days label span{font-size:11px;padding:5px 6px}
+  .plan-nodes{grid-template-columns:1fr}
+  .plan-row{grid-template-columns:minmax(0,1fr) auto;gap:5px}
+  .plan-row time{grid-column:1/-1}
+}
+
+
+dialog:has(.plan-form),dialog:has(.plan-preview){width:720px}

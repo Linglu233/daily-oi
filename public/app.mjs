@@ -1,3 +1,4 @@
+import {SUMMARIES} from './summaries.mjs';
 import {renderAtlas,renderCompetitions,nodeProblems,completedProblemIds,countCompleted} from './atlas-ui.mjs';
 import {scheduleContest,contestCoversDate} from './competition.mjs';
 import {TOPICS,SYLLABUS,KNOWLEDGE} from './knowledge.mjs';
@@ -11,7 +12,7 @@ const btn=(label,action,cls='',extra='')=>`<button class="btn ${cls}" data-actio
 const tag=(text,cls='')=>`<span class="tag ${cls}">${esc(text)}</span>`;
 const empty=(title,description,action='')=>`<div class="empty">${icon('book')}<h3>${esc(title)}</h3><p>${esc(description)}</p>${action}</div>`;
 const lists=a=>`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
-let atlasData=null,contestFeed=null,knowledgeMode='atlas',atlasUI={selected:null,query:'',tree:'all',category:'',problemPage:0},planAtlasNode=null,contestFilter='upcoming',contestBusy=false;
+let atlasData=null,contestFeed=null,knowledgeMode='atlas',atlasUI={selected:null,query:'',tree:'all',category:'',problemPage:0},contestFilter='upcoming',contestBusy=false;
 let state={version:1,activeUid:null,profiles:{},theme:'light',customBank:[]},bank=[],baseBank=[],difficulties=[],catalogManifest=null,bankPage=0,bankQuery='',view='home',selectedTask=null,selectedKnowledge=null,tab='learn',busy=false,serverAvailable=true,saveError='',loaded=false,pendingPlan=null,calendarDate=new Date(),calendarSelected=dateKey(),statsRange='all',knowledgeFilter='all',saveTimer,writeQueue=Promise.resolve(),toastTimer,closeAllowed=true;
 const profile=()=>state.profiles[state.activeUid];
 const problem=id=>bank.find(q=>q.problemId===id);
@@ -33,7 +34,7 @@ function closeModal(){if(closeAllowed)modal.close();}
 const modalHeader=(title,description='',close=true)=>`<div class="modal-heading"><div><h2 id="modal-title">${esc(title)}</h2>${description?`<p class="subtitle">${esc(description)}</p>`:''}</div>${close?`<button class="icon-btn" data-action="close" aria-label="关闭">${icon('close')}</button>`:''}</div>`;
 function activeTask(){const p=profile();if(!p)return null;return p.tasks.filter(t=>t.status!=='已通过'&&t.status!=='暂时跳过'&&!p.plans.find(x=>x.id===t.planId)?.paused).sort((a,b)=>a.date.localeCompare(b.date))[0]||p.tasks.filter(t=>t.status==='已通过').sort((a,b)=>b.passedAt.localeCompare(a.passedAt))[0]||null;}
 function navigate(name){view=name;tab='learn';render();window.scrollTo(0,0);}
-function heading(title,sub,action=''){return `<div class="page-heading"><div><div class="eyebrow">DAILY OI / 每日刷题</div><h1>${esc(title)}</h1><p class="subtitle">${esc(sub)}</p></div>${action}</div>`;}
+function heading(title,sub,action=''){return `<div class="page-heading"><div><div class="eyebrow">DAILY OI / 每日刷题</div><h1>${esc(title)}</h1>${sub?'<p class="subtitle">'+esc(sub)+'</p>':''}</div>${action}</div>`;}
 function render(){
  document.body.classList.toggle('dark',state.theme==='dark');const p=profile(),s=p?statistics(p):{streak:0};
  const nav=[['home','home','学习首页'],['today','today','每日刷题'],['knowledge','book','算法知识库'],['route','route','学习路线'],['calendar','calendar','训练日历'],['review','review','错题与复习'],['contests','calendar','比赛训练'],['stats','chart','学习统计']];
@@ -42,20 +43,95 @@ function render(){
 function statsCards(){const p=profile(),s=statistics(p);return `<div class="grid stats-grid">${[['累计完成',s.done,'题','从真实训练记录累计','check'],['连续学习',s.streak,'天',`累计学习 ${s.days} 天`,'fire'],['独立完成率',s.independent,'%','通过方式：完全独立','chart'],['待复习',p.reviews.filter(r=>r.due<=dateKey()&&!r.done).length,'项','回忆、推导，再独立实现','review']].map(([label,n,unit,desc,i])=>`<div class="card stat"><div class="label">${label}<span class="stat-icon">${icon(i)}</span></div><div class="value">${n}<span>${unit}</span></div><small>${desc}</small></div>`).join('')}</div>`;}
 function syncCard(){const p=profile(),s=p.sync;return `<div class="card"><div class="card-header"><h2>洛谷历史记录</h2>${tag(reliable(s)?'已完成去重核验':s.status==='error'?'同步异常':'等待核验',reliable(s)?'good':'warn')}</div><div class="row"><span class="avatar">${esc(p.name[0])}</span><div><h3>${esc(p.name)}</h3><small>UID ${esc(p.uid)} · 仅关联公开数据</small></div></div><div class="sync-numbers"><div><b>${s.lastSuccess?s.passed.length:'—'}</b><small>历史已通过</small></div><div><b>${s.lastSuccess?s.attempted.length:'—'}</b><small>尝试未通过</small></div></div><p class="sync-description">最近成功：${when(s.lastSuccess)}<br>${esc(s.error||s.source||'同步或导入完整历史，确保每道新题都未做过。')}</p><div class="row wrap">${btn(icon('sync')+(busy?'同步中…':'刷新历史'),'sync','small',busy?'disabled':'')}${btn('导入题号','import-history','small')}</div></div>`;}
 function renderHome(){const cs=(profile().contests||[]).filter(c=>c.status==='已安排').sort((a,b)=>a.start.localeCompare(b.start)).slice(0,3);return renderTaskHome()+(cs.length?'<div class="card section-gap"><div class="card-header"><h2>接下来的比赛训练</h2><button class="btn small" data-nav="contests">比赛计划 →</button></div>'+cs.map(c=>'<div class="list-item"><div><p>'+esc(c.title)+'</p><small>'+when(c.start)+' · '+(c.mode==='virtual'?'模拟训练':'按比赛时间')+'</small></div>'+btn('记录 / 复盘','contest-record','small','data-id="'+c.id+'"')+'</div>').join('')+'</div>':'');}
-function renderTaskHome(){const p=profile(),t=activeTask(),q=t&&problem(t.problemId),s=statistics(p),today=dateKey();return `${heading('每天一题，稳步向前。',`${new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'})} · 从理解出发，在实践中掌握。`,btn(icon('plus')+'创建学习计划','plan','primary'))}${statsCards()}<div class="grid grid2"><div class="card hero"><div class="row between"><span class="tag info">${t?'当前训练任务':'从一个小目标开始'}</span><span class="muted">${icon('code')}</span></div>${q?`<h2 class="hero-title">${esc(q.title)}</h2><div class="row wrap">${tag(q.problemId)}${tag(difficulty(q.difficulty),'d'+q.difficulty)}${tag(TOPICS[q.topic])}${tag(t.status,t.status==='已通过'?'good':'info')}</div><p class="hero-desc">${esc(q.learningObjectives[0])}</p><div class="hero-meta"><span>${icon('clock')} 预计 ${q.estimatedMinutes} 分钟</span><span>${icon('calendar')} ${esc(t.date)}</span><span>${icon('shield')} ${esc(taskConflict(p,t)||t.verification)}</span></div>${btn('继续学习 '+icon('arrow'),'open-task','primary',`data-id="${t.id}"`)}`:`<h2 class="hero-title">把刷过的题，变成掌握的知识。</h2><p class="hero-desc">选择一个专题，安排适合自己的节奏。做题前理解方法，通过后复盘思路，再用复习巩固。</p><div class="hero-meta"><span>${icon('book')} 前置知识</span><span>${icon('shield')} 历史去重</span><span>${icon('review')} 间隔复习</span></div>${btn('创建我的第一个计划 '+icon('arrow'),'plan','primary')}`}<div class="steps">${['理解知识','独立解题','总结思路','复习巩固'].map((x,i)=>`<div class="step ${i===0?'active':''}"><b>0${i+1}</b>${x}</div>`).join('')}</div></div>${syncCard()}</div><div class="grid grid2 section-gap"><div class="card"><div class="card-header"><h2>未来七天</h2><button class="tab blue" data-nav="calendar">查看日历 →</button></div><div class="week">${Array.from({length:7},(_,i)=>{const d=addDays(today,i),ts=p.tasks.filter(x=>x.date===d);return `<button class="week-day ${!i?'today':''}" data-action="calendar-day" data-id="${d}"><small>${['周日','周一','周二','周三','周四','周五','周六'][new Date(d+'T12:00:00').getDay()]}</small><div class="num">${Number(d.slice(-2))}</div><span class="dot ${ts.some(x=>x.status==='已通过')?'green':ts.length?'blue':''}"></span><br><small>${ts.length?ts.length+' 道训练':'休息 / 自习'}</small></button>`;}).join('')}</div><p class="footer-hint">蓝点为已安排训练，绿点为已完成。复习任务单独记录。</p></div><div class="card"><div class="card-header"><h2>知识掌握度</h2><button class="tab blue" data-nav="knowledge">知识库 →</button></div>${['basic','dp','ds','graph'].map(k=>{const ks=KNOWLEDGE.filter(x=>x.topic===k),score=Math.round(ks.reduce((n,x)=>n+Number(p.mastery[x.id]||0),0)/(ks.length*4)*100);return `<div class="mastery-item"><div class="row between"><span>${TOPICS[k]}</span><span class="muted">${score}%</span></div><progress value="${score}" max="100" aria-label="${TOPICS[k]}掌握度"></progress></div>`;}).join('')}<p class="footer-hint">掌握度来自自评，一次 AC 不代表熟练。</p></div></div><div class="grid grid2 section-gap"><div class="card"><div class="card-header"><h2>学习足迹</h2><small>最近 26 周</small></div>${heatmap(s.daysList)}<p class="footer-hint">${s.days?'已学习 '+s.days+' 天，继续保持自己的节奏。':'从第一道题开始，这里将留下你的学习足迹。'}</p></div><div class="card"><div class="card-header"><h2>最近完成</h2>${icon('check')}</div>${p.tasks.filter(x=>x.status==='已通过').sort((a,b)=>b.passedAt.localeCompare(a.passedAt)).slice(0,3).map(x=>`<div class="list-item"><div><p>${esc(problem(x.problemId)?.title||x.problemId)}</p><small>${esc(x.method)} · ${x.passedAt.slice(0,10)}</small></div>${btn('回顾','open-task','small',`data-id="${x.id}"`)}</div>`).join('')||empty('还没有完成记录','独立尝试、认真复盘，每一次训练都算数。')}</div></div>`;}
+function renderTaskHome(){const p=profile(),t=activeTask(),q=t&&problem(t.problemId),s=statistics(p),today=dateKey();return `${heading('每天一题，稳步向前。',`${new Date().toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric',weekday:'long'})} · 从理解出发，在实践中掌握。`,btn(icon('plus')+'创建学习计划','plan','primary'))}${statsCards()}<div class="grid grid2"><div class="card hero"><div class="row between"><span class="tag info">${t?'当前训练任务':'从一个小目标开始'}</span><span class="muted">${icon('code')}</span></div>${q?`<h2 class="hero-title">${esc(q.title)}</h2><div class="row wrap">${tag(q.problemId)}${tag(difficulty(q.difficulty),'d'+q.difficulty)}${tag(TOPICS[q.topic])}${tag(t.status,t.status==='已通过'?'good':'info')}</div>${q.editorialStatus!=="metadata-only"?`<p class="hero-desc">${esc(q.learningObjectives[0])}</p>`:""}<div class="hero-meta"><span>${icon('clock')} 预计 ${q.estimatedMinutes} 分钟</span><span>${icon('calendar')} ${esc(t.date)}</span><span>${icon('shield')} ${esc(taskConflict(p,t)||t.verification)}</span></div>${btn('继续学习 '+icon('arrow'),'open-task','primary',`data-id="${t.id}"`)}`:`<h2 class="hero-title">把刷过的题，变成掌握的知识。</h2><p class="hero-desc">选择一个专题，安排适合自己的节奏。做题前理解方法，通过后复盘思路，再用复习巩固。</p><div class="hero-meta"><span>${icon('book')} 前置知识</span><span>${icon('shield')} 历史去重</span><span>${icon('review')} 间隔复习</span></div>${btn('创建我的第一个计划 '+icon('arrow'),'plan','primary')}`}<div class="steps">${['理解知识','独立解题','总结思路','复习巩固'].map((x,i)=>`<div class="step ${i===0?'active':''}"><b>0${i+1}</b>${x}</div>`).join('')}</div></div>${syncCard()}</div><div class="grid grid2 section-gap"><div class="card"><div class="card-header"><h2>未来七天</h2><button class="tab blue" data-nav="calendar">查看日历 →</button></div><div class="week">${Array.from({length:7},(_,i)=>{const d=addDays(today,i),ts=p.tasks.filter(x=>x.date===d);return `<button class="week-day ${!i?'today':''}" data-action="calendar-day" data-id="${d}"><small>${['周日','周一','周二','周三','周四','周五','周六'][new Date(d+'T12:00:00').getDay()]}</small><div class="num">${Number(d.slice(-2))}</div><span class="dot ${ts.some(x=>x.status==='已通过')?'green':ts.length?'blue':''}"></span><br><small>${ts.length?ts.length+' 道训练':'休息 / 自习'}</small></button>`;}).join('')}</div><p class="footer-hint">蓝点为已安排训练，绿点为已完成。复习任务单独记录。</p></div><div class="card"><div class="card-header"><h2>知识掌握度</h2><button class="tab blue" data-nav="knowledge">知识库 →</button></div>${['basic','dp','ds','graph'].map(k=>{const ks=KNOWLEDGE.filter(x=>x.topic===k),score=Math.round(ks.reduce((n,x)=>n+Number(p.mastery[x.id]||0),0)/(ks.length*4)*100);return `<div class="mastery-item"><div class="row between"><span>${TOPICS[k]}</span><span class="muted">${score}%</span></div><progress value="${score}" max="100" aria-label="${TOPICS[k]}掌握度"></progress></div>`;}).join('')}<p class="footer-hint">掌握度来自自评，一次 AC 不代表熟练。</p></div></div><div class="grid grid2 section-gap"><div class="card"><div class="card-header"><h2>学习足迹</h2><small>最近 26 周</small></div>${heatmap(s.daysList)}<p class="footer-hint">${s.days?'已学习 '+s.days+' 天，继续保持自己的节奏。':'从第一道题开始，这里将留下你的学习足迹。'}</p></div><div class="card"><div class="card-header"><h2>最近完成</h2>${icon('check')}</div>${p.tasks.filter(x=>x.status==='已通过').sort((a,b)=>b.passedAt.localeCompare(a.passedAt)).slice(0,3).map(x=>`<div class="list-item"><div><p>${esc(problem(x.problemId)?.title||x.problemId)}</p><small>${esc(x.method)} · ${x.passedAt.slice(0,10)}</small></div>${btn('回顾','open-task','small',`data-id="${x.id}"`)}</div>`).join('')||empty('还没有完成记录','独立尝试、认真复盘，每一次训练都算数。')}</div></div>`;}
 function heatmap(days){const set=new Set(days);return `<div class="heatmap" aria-label="学习热力图">${Array.from({length:182},(_,i)=>{const d=addDays(dateKey(),i-181);return `<div class="heat-cell ${set.has(d)?'done':''}" title="${d} ${set.has(d)?'已学习':'无完成记录'}"></div>`;}).join('')}</div>`;}
 function codeBlock(code){return `<div class="code-box"><div class="code-head"><span>C++ · 通用模板</span>${btn('复制','copy-code','small')}</div><pre><code>${esc(code).replace(/\b(for|while|if|else|return|int|long|void|auto|vector|using)\b/g,'<span class="kw">$1</span>')}</code></pre></div>`;}
 function noteEditor(key){const p=profile();return `<div class="field"><label for="personal-note">个人笔记 <small id="note-status">输入后自动保存 · 支持基础 Markdown</small></label><textarea id="personal-note" data-note="${esc(key)}" rows="7" placeholder="记录自己的思路、边界、踩坑和代码…">${esc(p.notes[key]||'')}</textarea></div><details><summary>预览笔记</summary><div class="note-preview" id="note-preview">${markdown(p.notes[key]||'暂无笔记。')}</div></details>`;}
 function markdown(text){return esc(text).replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^##? (.+)$/gm,'<h3>$1</h3>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code>$1</code>');}
-function renderToday(){const p=profile();let t=task();if(!t){t=activeTask();selectedTask=t?.id;}const q=t&&problem(t.problemId);if(!t||!q)return `${heading('每日刷题','理解一个方法，完成一次扎实的练习。') }<div class="card">${empty('今天，从选择一条路线开始','先同步你的洛谷过题记录，再创建每日一题计划。',btn('创建计划','plan','primary'))}</div>`;
-const k=KNOWLEDGE.find(x=>x.id===q.knowledgeId),conflict=taskConflict(p,t),plan=p.plans.find(x=>x.id===t.planId);return `${heading('每日刷题',`${plan?.name||'学习计划'} · ${t.date} · ${t.verification}`,btn('查看学习路线','go-route'))}<div class="card task-info mb16">${q.editorialStatus==='metadata-only'?'<div class="notice warn"><b>洛谷本地题目目录 · 个性化教学待编辑</b><br>仅核验洛谷公开 P 题元数据、评级、标签与本土公开标记。专题通用模板不能代替本题讲解；请先阅读洛谷题目，确认标签和约束，再独立建模。</div>':''}<div class="row between wrap"><div class="row wrap">${tag(q.problemId)}${tag(difficulty(q.difficulty),'d'+q.difficulty)}${tag(TOPICS[q.topic])}${tag(t.status,t.status==='已通过'?'good':'info')}</div><small>${icon('clock')} 预计 ${q.estimatedMinutes} 分钟</small></div><h2 class="task-heading">${esc(q.title)}</h2><p class="muted">${esc(q.selectionReason)}</p>${conflict?`<div class="notice error">发现冲突：${esc(conflict)}。此题不能作为每日新题，请更换。${btn('重新选题','replace','small',`data-id="${t.id}"`)}</div>`:!reliable(p.sync)&&t.verification!=='单题手动确认'?`<div class="notice warn">历史核验已过期或同步异常。重新同步后可继续，也可明确确认此题从未做过。${btn('确认单题未做过','confirm-task','small',`data-id="${t.id}"`)}</div>`:''}<div class="row wrap mt16"><a class="btn primary" href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">前往洛谷做题 ${icon('external')}</a><select id="task-status" aria-label="当前任务状态" data-task="${t.id}">${['尚未开始','正在学习','正在做题','遇到困难','已通过','暂时跳过'].map(x=>`<option ${t.status===x?'selected':''}>${x}</option>`).join('')}</select>${t.status!=='已通过'?btn(icon('check')+'标记已通过','pass','',`data-id="${t.id}" ${conflict?'disabled':''}`):btn('撤销本地 AC','undo-pass','small',`data-id="${t.id}"`)}${btn('加入复习','add-review','small',`data-id="${t.id}"`)}</div></div><div class="grid grid2"><div class="card"><div class="tabs" role="tablist">${[['learn','做题前学习'],['hints','渐进式提示'],['summary','AC 后总结'],['notes','个人笔记']].map(([id,name])=>`<button role="tab" aria-selected="${tab===id}" class="tab ${tab===id?'active':''}" data-action="task-tab" data-id="${id}">${name}${id==='summary'&&t.status!=='已通过'?' 🔒':''}</button>`).join('')}</div><div class="prose">${tab==='learn'?`<h3>${esc(k?.title||q.tags[0])}</h3><p>${esc(q.preLearning.idea)}</p><h3>必要前置</h3><div class="chip-list">${q.prerequisites.map(x=>tag(x)).join('')}</div>${k?`<h3>适用条件</h3><p>${esc(k.applies)}</p><h3>一个小例子</h3><p>${esc(k.example)}</p>`:''}<h3>复杂度</h3><p>${esc(q.preLearning.complexity)}</p>${codeBlock(q.preLearning.code)}<h3>本次学习目标</h3>${lists(q.learningObjectives)}<p><small>通用知识模板用于理解方法，请先独立完成题目建模。</small></p>`:tab==='hints'?`<h3>先给自己一次独立思考的机会</h3><p class="muted">按需要逐级展开。使用提示后，在通过方式里如实记录。</p>${q.hints.map((h,i)=>`<details><summary>提示 ${i+1} · ${['观察特征','算法方向','构建框架','关键突破'][i]||'进一步思考'}</summary><p>${esc(h)}</p></details>`).join('')}`:tab==='summary'?t.status==='已通过'?q.editorialStatus==='metadata-only'?`<div class="notice warn"><b>本题个性化总结尚未编写</b><br>题号、题名、评级和洛谷官方标签已从本土公开题库核验；标签不能代替题意分析。请在个人笔记中记录你的算法、正确性依据、复杂度和边界。这里只显示目录核验说明，不伪造本题解法。</div><h3>洛谷公开标签</h3><div class="chip-list">${q.tags.map(x=>tag(x)).join('')}</div><h3>训练记录</h3>${lists(q.selfCheck)}`:`<h3>本题知识收获与实现方法</h3><p>${esc(q.postSummary)}</p><h3>思维训练与迁移线索</h3>${lists(q.thinkingPatterns)}<h3>实现与边界检查</h3>${lists(q.commonMistakes)}<h3>掌握度自测</h3>${q.selfCheck.map((x,i)=>`<div class="field"><label>${i+1}. ${esc(x)}</label><textarea rows="2" data-answer="${t.id}:${i}" placeholder="用自己的话解释…">${esc(p.notes['answer:'+t.id+':'+i]||'')}</textarea></div>`).join('')}<h3>变式练习 · 可能包含旧题</h3>${q.relatedProblems.map(r=>`<p><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.problemId)} ${esc(r.title)} ↗</a></p>`).join('')}<small>变式链接仅供迁移参考，不自动作为每日新题安排。</small>${k?masteryControl(k):''}`:`<div class="locked">${icon('lock')}<h3>独立尝试后，再来总结。</h3><p class="muted">标记已通过并记录通过方式后，解锁本题复盘与自测。</p></div>`:noteEditor('problem:'+q.problemId)}</div></div><div><div class="card"><div class="card-header"><h2>训练目标</h2>${icon('book')}</div><p class="prose">${esc(q.learningObjectives[0])}</p><div class="notice"><b>AC ≠ 掌握</b><br>能解释状态、证明方法，并独立实现，才是下一步。</div><h3>常见错误</h3><div class="prose">${lists(q.commonMistakes)}</div><small>目录元数据核验：${q.source.verifiedAt.slice(0,10)}${q.editorialStatus==='metadata-only'?'<br>本题专属教学：尚未人工编写':''}<br><a href="${esc(q.source.url)}" target="_blank" rel="noopener noreferrer">洛谷公开题目页 ↗</a></small></div><div class="card section-gap"><h3>任务记录</h3><p class="subtitle">${t.passedAt?'通过日期：'+t.passedAt.slice(0,10):'尚未记录通过'}<br>${t.method?'通过方式：'+esc(t.method):'进度会自动保存到本机'}<br>实际用时：${Number(t.minutes||0)} 分钟</p>${t.status==='遇到困难'?'<div class="notice warn">可以先检查前置知识，或加入复习队列。困难记录会成为调整路线的依据。</div>':''}</div></div></div>`;}
+function renderTaskLearning(q,k){
+  if(q.editorialStatus==='metadata-only'){
+    const nodes=(q.nodeIds||[]).map(id=>atlasData.nodes.find(n=>n.id===id)).filter(Boolean);
+    return nodes.length?`<h3>相关知识点</h3><div class="chip-list">${nodes.map(n=>btn(esc(n.title),'atlas-node','small',`data-id="${esc(n.id)}"`)).join('')}</div>`:'';
+  }
+  return `<h3>${esc(k?.title||q.tags[0])}</h3><p>${esc(q.preLearning.idea)}</p>
+    <h3>前置知识</h3><div class="chip-list">${q.prerequisites.map(x=>tag(x)).join('')}</div>
+    ${k?`<h3>适用条件</h3><p>${esc(k.applies)}</p><h3>例子</h3><p>${esc(k.example)}</p>`:''}
+    <h3>复杂度</h3><p>${esc(q.preLearning.complexity)}</p>${codeBlock(q.preLearning.code)}
+    <h3>学习目标</h3>${lists(q.learningObjectives)}`;
+}
+
+function renderTaskSummary(p,t,q,k){
+  if(t.status!=='已通过')return '<p class="muted">标记通过后解锁。</p>';
+  const entry=SUMMARIES[q.problemId];
+  const hasTeaching=q.editorialStatus!=='metadata-only';
+  const link=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
+  const body=entry?`
+    <h3>分析思路</h3><p>${esc(entry.idea)}</p>
+    <h3>题型解构</h3><p>${esc(entry.model)}</p>
+    <h3>处理手法</h3><p>${esc(entry.method)}</p>
+    <small>${entry.source?link(entry.source,'参考题解'):link(q.url,'独立分析 · 题面')}</small>`
+    :hasTeaching?`<h3>分析思路</h3><p>${esc(q.postSummary)}</p>
+      <h3>题型解构</h3>${lists(q.thinkingPatterns)}<h3>处理手法</h3>${lists(q.commonMistakes)}`
+    :q.difficulty>=8?'':link(`https://www.luogu.com.cn/problem/solution/${q.problemId}`,'查看洛谷题解');
+  return body+(hasTeaching?`
+    <details class="mt16"><summary>自测与变式</summary>
+      ${q.selfCheck.map((x,i)=>`<label class="field">${esc(x)}<textarea rows="2" data-answer="${t.id}:${i}">${esc(p.notes['answer:'+t.id+':'+i]||'')}</textarea></label>`).join('')}
+      ${q.relatedProblems.map(r=>`<p>${link(r.url,esc(r.problemId+' '+r.title))}</p>`).join('')}
+      ${k?masteryControl(k):''}
+    </details>`:'');
+}
+
+function renderToday(){
+  const p=profile();
+  const t=task()||activeTask();
+  selectedTask=t?.id;
+  const q=t&&problem(t.problemId);
+  if(!q)return `${heading('每日刷题','',btn('创建计划','plan','primary'))}<div class="card"><p class="muted">暂无训练任务</p></div>`;
+  const k=KNOWLEDGE.find(x=>x.id===q.knowledgeId);
+  const conflict=taskConflict(p,t);
+  const plan=p.plans.find(x=>x.id===t.planId);
+  const hasHints=q.editorialStatus!=='metadata-only'&&q.hints.length>0;
+  const tabs=[['learn','做题前学习'],...(hasHints?[['hints','提示']]:[]),['summary','AC 后总结'],['notes','个人笔记']];
+  if(!tabs.some(([id])=>tab===id))tab='learn';
+  const content={
+    learn:()=>renderTaskLearning(q,k),
+    hints:()=>q.hints.map((h,i)=>`<details><summary>提示 ${i+1}</summary><p>${esc(h)}</p></details>`).join(''),
+    summary:()=>renderTaskSummary(p,t,q,k),
+    notes:()=>noteEditor('problem:'+q.problemId)
+  }[tab]();
+  return `${heading('每日刷题',`${plan?.name||'学习计划'} · ${t.date}`,btn('查看学习路线','go-route'))}
+    <div class="card task-info mb16">
+      <div class="row between wrap">
+        <div class="row wrap">${tag(q.problemId)}${tag(difficulty(q.difficulty),'d'+q.difficulty)}${tag(TOPICS[q.topic])}${tag(t.status,t.status==='已通过'?'good':'info')}</div>
+        <small>${icon('clock')} 预计 ${q.estimatedMinutes} 分钟</small>
+      </div>
+      <h2 class="task-heading">${esc(q.title)}</h2>
+      ${t.passedAt?`<small>${esc(t.passedAt.slice(0,10))} · ${esc(t.method)} · ${Number(t.minutes||0)} 分钟</small>`:''}
+      ${conflict?`<div class="notice error">${esc(conflict)} ${btn('重新选题','replace','small',`data-id="${t.id}"`)}</div>`
+        :t.status!=='已通过'&&!reliable(p.sync)&&t.verification!=='单题手动确认'?`<div class="notice warn">历史核验已过期 ${btn('确认本题未做过','confirm-task','small',`data-id="${t.id}"`)}</div>`:''}
+      <div class="row wrap mt16">
+        <a class="btn primary" href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">洛谷题面 ${icon('external')}</a>
+        <select id="task-status" aria-label="当前任务状态" data-task="${t.id}">
+          ${['尚未开始','正在学习','正在做题','遇到困难','已通过','暂时跳过'].map(x=>`<option ${t.status===x?'selected':''}>${x}</option>`).join('')}
+        </select>
+        ${t.status==='已通过'?btn('撤销本地 AC','undo-pass','small',`data-id="${t.id}"`):btn(icon('check')+'标记通过','pass','',`data-id="${t.id}" ${conflict?'disabled':''}`)}
+        ${btn('加入复习','add-review','small',`data-id="${t.id}"`)}
+      </div>
+    </div>
+    <div class="card task-study">
+      <div class="tabs" role="tablist">
+        ${tabs.map(([id,name])=>`<button role="tab" aria-selected="${tab===id}" class="tab ${tab===id?'active':''}" data-action="task-tab" data-id="${id}">${name}${id==='summary'&&t.status!=='已通过'?' '+icon('lock'):''}</button>`).join('')}
+      </div>
+      <div class="prose" role="tabpanel">${content}</div>
+    </div>`;
+}
 function masteryControl(k){const m=Number(profile().mastery[k.id]||0);return `<div class="field"><label>知识自评 · ${esc(k.title)}</label><select data-mastery="${k.id}">${['未学习','学习中','初步理解','能够应用','熟练掌握'].map((x,i)=>`<option value="${i}" ${i===m?'selected':''}>${x}</option>`).join('')}</select><small>建议多次独立完成变式后再提高掌握度。</small></div>`;}
 function renderKnowledge(){if(knowledgeMode==='legacy')return `<div class="row mb16">${btn('← 查看星图节点分类','go-atlas')}</div>`+renderLegacyKnowledge();return renderAtlas({atlas:atlasData,bank,p:profile(),ui:atlasUI,difficulty})+(atlasUI.selected?`<div class="card section-gap"><h2>本知识点个人笔记</h2>${noteEditor('knowledge:'+atlasUI.selected)}</div>`:'');}
 function renderLegacyKnowledge(){const p=profile();if(selectedKnowledge){const k=KNOWLEDGE.find(x=>x.id===selectedKnowledge);if(k)return `${heading(k.title,'知识与前置依赖 · 原创教学笔记',btn('返回知识库','knowledge-back'))}<div class="grid grid2"><div class="card prose"><h3>核心思想</h3><p>${esc(k.idea)}</p><h3>前置依赖</h3><div class="chip-list">${k.prerequisites.map(x=>tag(x)).join('')}</div><h3>适用与不适用</h3><p>${esc(k.applies)}</p><h3>示例</h3><p>${esc(k.example)}</p><h3>复杂度</h3><p>${esc(k.complexity)}</p>${codeBlock(k.code)}<h3>常见错误</h3>${lists(k.mistakes)}<h3>自测</h3>${lists(k.check)}<p><a href="https://oi-wiki.org/" target="_blank" rel="noopener noreferrer">延伸阅读：OI Wiki ↗</a></p>${noteEditor('knowledge:'+k.id)}</div><div class="card"><h2>学习状态</h2>${masteryControl(k)}<h3>已核验练习</h3>${bank.filter(q=>q.knowledgeId===k.id).map(q=>`<div class="list-item"><div><p><a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${q.problemId} ${esc(q.title)}</a></p><small class="d${q.difficulty}">${esc(difficulty(q.difficulty))}</small></div></div>`).join('')}</div></div>`;}
 return `${heading('算法知识库','先理解原理，再用练习检验。当前有 '+KNOWLEDGE.length+' 个完整知识单元。')}<div class="filters"><select id="knowledge-filter" aria-label="筛选专题"><option value="all">全部专题</option>${Object.entries(TOPICS).map(([id,n])=>`<option value="${id}" ${id===knowledgeFilter?'selected':''}>${n}</option>`).join('')}</select></div><div class="knowledge-grid">${KNOWLEDGE.filter(k=>knowledgeFilter==='all'||k.topic===knowledgeFilter).map(k=>`<div class="card knowledge-card">${tag(TOPICS[k.topic],'info')}<h3>${k.title}</h3><p>前置：${esc(k.prerequisites.join(' · '))}</p><div class="row full between"><small>${['未学习','学习中','初步理解','能够应用','熟练掌握'][Number(p.mastery[k.id]||0)]}</small><small>${bank.filter(q=>q.knowledgeId===k.id).length} 道练习</small></div><progress value="${Number(p.mastery[k.id]||0)}" max="4" aria-label="${k.title}掌握度"></progress>${btn('打开知识单元 '+icon('arrow'),'open-knowledge','small',`data-id="${k.id}"`)}</div>`).join('')}</div><div class="card section-gap"><h2>完整专题目录</h2><p class="subtitle">目录可用于规划；未出现在上方的知识点尚未编写完整教学单元，不参与自动选题。</p>${Object.entries(SYLLABUS).map(([id,items])=>`<details><summary>${TOPICS[id]} · ${items.length} 项</summary><div class="chip-list mt16">${items.map(x=>tag(x)).join('')}</div></details>`).join('')}</div>`;}
 function taskTable(tasks){const p=profile();return tasks.length?`<div class="table-scroll"><table><thead><tr><th>日期</th><th>训练题</th><th>难度</th><th>训练阶段</th><th>状态 / 核验</th><th>操作</th></tr></thead><tbody>${tasks.map(t=>{const q=problem(t.problemId),c=taskConflict(p,t);return `<tr><td>${esc(t.date)}</td><td class="title-cell"><b>${esc(t.problemId)}</b><br>${esc(q?.title||'题目内容未导入')}</td><td class="d${q?.difficulty||0}">${esc(difficulty(q?.difficulty))}</td><td>${tag(t.trainingStageLabel||trainingStage(q||{}).label,(t.trainingStage||trainingStage(q||{}).key)==='template'?'info':'')}</td><td>${tag(c||t.status,c?'warn':t.status==='已通过'?'good':'')}<br><small>${esc(t.verification)}</small></td><td><div class="row">${btn('学习','open-task','small',`data-id="${t.id}"`)}${t.status!=='已通过'?btn('调整','edit-task','small',`data-id="${t.id}"`):''}</div></td></tr>`;}).join('')}</tbody></table></div>`:empty('该日期没有训练','可以休息，也可以在学习路线中调整任务日期。');}
 function renderRoute(){const p=profile();return renderTaskRoute()+'<div class="card section-gap"><div class="card-header"><h2>比赛与模拟训练安排</h2><button class="btn small" data-nav="contests">选择洛谷比赛 →</button></div>'+((p.contests||[]).length?p.contests.map(c=>'<div class="list-item"><div><p>'+esc(c.date)+' · '+esc(c.title)+'</p><small>'+esc(p.plans.find(pl=>pl.id===c.planId)?.name||'独立比赛计划')+' · '+esc(c.status)+'</small></div>'+btn('复盘记录','contest-record','small','data-id="'+c.id+'"')+'</div>').join(''):'<p class="subtitle">还没有比赛安排。可以加入即将开始的比赛，或安排历史赛模拟。</p>')+'</div>';}
-function renderTaskRoute(){const p=profile();return `${heading('学习路线','按自己的节奏推进，预览、调整，再开始。',btn(icon('plus')+'创建计划','plan','primary'))}${p.plans.length?p.plans.map(pl=>{const ts=p.tasks.filter(t=>t.planId===pl.id).sort((a,b)=>a.date.localeCompare(b.date)),done=ts.filter(t=>t.status==='已通过').length;return `<div class="card mb16"><div class="card-header"><div><div class="row wrap"><h2>${esc(pl.name)}</h2>${pl.paused?tag('已暂停','warn'):tag('进行中','info')}</div><p class="subtitle">${pl.topics.map(x=>TOPICS[x]).join(' / ')} · ${done}/${ts.length} 道完成 · 每日 ${pl.minutes} 分钟 · ${esc(pl.goal||'系统学习')}</p></div><div class="row wrap">${btn('优化顺序并排期','optimize-plan','small',`data-id="${pl.id}"`)}${btn(pl.paused?'恢复':'暂停','pause-plan','small',`data-id="${pl.id}"`)}${btn('顺延至下个学习日','delay-plan','small',`data-id="${pl.id}"`)}</div></div><progress value="${done}" max="${ts.length||1}" aria-label="计划进度"></progress><p class="subtitle mt16">编排顺序：难度从低到高，同一难度先模板再应用。每道题对应下方具体日期。</p><div class="mt16">${taskTable(ts)}</div></div>`;}).join(''):`<div class="card">${empty('还没有学习计划','选择专题、独立解题难度、学习时间与日期。系统会先核验历史记录，再安排新题。',btn('创建学习计划','plan','primary'))}</div>`}<div class="card section-gap"><h2>知识依赖与训练阶段</h2><p class="subtitle mb16">每道题的必要前置会在训练前展示；先补知识，再做模板、变式与综合。</p>${['数组与循环 → 前缀和 / 排序 → 二分与贪心','递归 → DFS / BFS → 记忆化搜索','状态与转移 → 线性 DP → 背包 DP → 区间 / 树形 DP','前缀和与位运算 → 树状数组；集合与树 → 并查集','图遍历与堆 → 最短路；并查集与贪心 → 最小生成树'].map((x,i)=>`<div class="route-node"><h3>0${i+1} · ${x.split(' → ')[0]}</h3><p>${esc(x)}</p></div>`).join('')}</div>${adaptation()}`;}
+function renderTaskRoute(){const p=profile();return `${heading('学习路线','',btn(icon('plus')+'创建计划','plan','primary'))}${p.plans.length?p.plans.map(pl=>{const ts=p.tasks.filter(t=>t.planId===pl.id).sort((a,b)=>a.date.localeCompare(b.date)),done=ts.filter(t=>t.status==='已通过').length;return `<div class="card mb16"><div class="card-header"><div><div class="row wrap"><h2>${esc(pl.name)}</h2>${pl.paused?tag('已暂停','warn'):tag('进行中','info')}</div><p class="subtitle">${pl.topics.map(x=>TOPICS[x]).join(' / ')} · ${done}/${ts.length} 道完成 · 每日 ${pl.minutes} 分钟 · ${esc(pl.goal||'系统学习')}</p></div><div class="row wrap">${btn('优化顺序并排期','optimize-plan','small',`data-id="${pl.id}"`)}${btn(pl.paused?'恢复':'暂停','pause-plan','small',`data-id="${pl.id}"`)}${btn('顺延至下个学习日','delay-plan','small',`data-id="${pl.id}"`)}</div></div><progress value="${done}" max="${ts.length||1}" aria-label="计划进度"></progress><div class="mt16">${taskTable(ts)}</div></div>`;}).join(''):`<div class="card">${empty('还没有学习计划','',btn('创建学习计划','plan','primary'))}</div>`}<div class="card section-gap"><h2>知识依赖与训练阶段</h2>${['数组与循环 → 前缀和 / 排序 → 二分与贪心','递归 → DFS / BFS → 记忆化搜索','状态与转移 → 线性 DP → 背包 DP → 区间 / 树形 DP','前缀和与位运算 → 树状数组；集合与树 → 并查集','图遍历与堆 → 最短路；并查集与贪心 → 最小生成树'].map((x,i)=>`<div class="route-node"><h3>0${i+1} · ${x.split(' → ')[0]}</h3><p>${esc(x)}</p></div>`).join('')}</div>${adaptation()}`;}
 function adaptation(){const p=profile(),recent=p.tasks.filter(t=>t.status==='已通过').sort((a,b)=>b.passedAt.localeCompare(a.passedAt)).slice(0,3);if(recent.length<3)return '';const independent=recent.every(t=>t.method==='完全独立');const help=recent.filter(t=>['参考代码','尚未理解','阅读题解后独立实现'].includes(t.method)).length>=2;if(!independent&&!help)return '';return `<div class="notice"><b>学习建议</b><br>${independent?'最近三题均独立完成，可以考虑为下一份计划提高一级难度。':'最近几题较依赖题解，建议先回到前置知识，安排基础难度或复习。'} ${btn('按建议创建新计划','plan','small')}</div>`;}
 function renderCalendar(){return renderTrainingCalendar()+renderContestDay(calendarSelected);}
 function renderTrainingCalendar(){const p=profile(),y=calendarDate.getFullYear(),m=calendarDate.getMonth(),first=new Date(y,m,1),start=new Date(y,m,1-((first.getDay()+6)%7));return `${heading('训练日历','新题与复习分别记录，未完成任务始终保留。')}<div class="card"><div class="calendar-head"><h2>${y} 年 ${m+1} 月</h2><div class="row">${btn(icon('left'),'month-prev','small','aria-label="上个月"')}${btn('本月','month-now','small')}${btn(icon('right'),'month-next','small','aria-label="下个月"')}<input type="month" id="calendar-month" value="${y}-${String(m+1).padStart(2,'0')}" aria-label="跳转年月"></div></div><div class="calendar">${['一','二','三','四','五','六','日'].map(x=>`<div class="calendar-label">周${x}</div>`).join('')}${Array.from({length:42},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);const key=dateKey(d),ts=p.tasks.filter(t=>t.date===key),rs=p.reviews.filter(r=>r.due===key&&!r.done);return `<button class="calendar-cell ${key===dateKey()?'today':''} ${d.getMonth()!==m?'faded':''}" data-action="calendar-day" data-id="${key}" aria-label="${key}，${ts.length} 道训练，${rs.length} 项复习"><span>${d.getDate()}</span>${ts.slice(0,2).map(t=>tag((t.status==='已通过'?'✓ ':'')+t.problemId,t.status==='已通过'?'good':'info')).join('')}${ts.length>2?`<small>另 ${ts.length-2} 项</small>`:''}${rs.length?tag('复习 '+rs.length,'warn'):''}${(p.contests||[]).filter(c=>contestCoversDate(c,key)&&c.status!=='已取消').slice(0,1).map(c=>`<span class="tag contest-cal-tag">比赛 · ${esc(c.mode==='virtual'?'模拟':'正式')}</span>`).join('')}</button>`;}).join('')}</div></div><div class="card section-gap"><div class="card-header"><h2>${calendarSelected} 的任务</h2></div>${taskTable(p.tasks.filter(t=>t.date===calendarSelected))}${p.reviews.filter(r=>r.due===calendarSelected).map(r=>`<div class="list-item"><span>${tag('复习','warn')} ${esc(r.problemId)} · ${r.done?'已完成':r.mode}</span>${btn('前往复习','go-review','small')}</div>`).join('')}</div>`;}
@@ -66,9 +142,160 @@ function renderSettings(){const p=profile();return `${heading('设置与数据',
 function accountDialog(){const first=!profile();showModal(`<img class="bind-logo" src="/icon.svg" alt="">${modalHeader(first?'让学习，从你的起点开始。':'绑定 / 切换洛谷账号',first?'填写你的洛谷 UID，建立属于自己的本地学习空间。':'不同 UID 的历史、计划和笔记分别保存。',!first)}${Object.values(state.profiles).length?`<div class="field"><label>已有本地档案</label><div class="chip-list">${Object.values(state.profiles).map(p=>btn(esc(p.name)+' · '+esc(p.uid),'switch-account','small',`data-id="${esc(p.uid)}"`)).join('')}</div></div>`:''}<form id="bind-form"><div class="field"><label for="bind-uid">洛谷 UID</label><input id="bind-uid" name="uid" inputmode="numeric" pattern="[1-9][0-9]{0,9}" placeholder="例如：个人主页 /user/ 后面的数字" required autofocus><small>打开洛谷个人主页，复制网址末尾的数字。每个人都填写自己的 UID。</small></div><div class="field"><label for="bind-name">本地显示名称（选填）</label><input id="bind-name" name="name" maxlength="40" placeholder="你希望如何被称呼"></div><label class="checkbox"><input type="checkbox" name="sync" checked>绑定后同步公开过题记录</label><div class="bind-points"><span>${icon('shield')} 不需要密码 / Cookie</span><span>${icon('lock')} 学习资料保存在本机</span></div><div class="notice">这里关联的是公开账号记录，不验证账号所有权。同步受限时，可手动导入完整题号继续使用。</div><p class="form-error" id="form-error"></p><div class="form-footer"><button class="btn primary full" type="submit">${first?'建立学习空间':'绑定并切换'} ${icon('arrow')}</button></div></form>`,{closable:!first});}
 async function syncHistory(){if(busy)return;const p=profile();if(!p)return;busy=true;render();toast('正在读取洛谷公开练习页…');try{const result=await api('/api/sync?uid='+encodeURIComponent(p.uid));p.name=result.name||p.name;p.sync=mergeSync(p.sync,result);persist();toast(`同步成功：${p.sync.passed.length} 道 AC，${p.sync.attempted.length} 道尝试未通过。`);}catch(e){p.sync={...p.sync,status:'error',error:e.message};persist();toast(e.message);}finally{busy=false;render();}}
 function importHistoryDialog(){const p=profile();showModal(`${modalHeader('导入完整过题记录','支持粘贴题号、文本 / CSV 文件，或含 passed、attempted 数组的 JSON。')}<form id="history-form"><div class="field"><label>读取文件（可选）</label><input type="file" id="history-file" accept=".txt,.csv,.json,text/plain,application/json,text/csv"><small>JSON 格式：{"passed":["P1001"],"attempted":["P1002"]}；CSV 可使用 problemId,status 表头，状态为 passed 或 attempted；纯题号文本默认读入已通过列表。</small></div><div class="field"><label>全部已通过题号</label><textarea name="passed" id="history-passed" placeholder="P1001 P1048 CF4A AT_abc001_a" rows="4">${esc(p.sync.passed.join(' '))}</textarea></div><div class="field"><label>全部已尝试但未通过题号</label><textarea name="attempted" id="history-attempted" rows="3" placeholder="不同题号用空格、逗号或换行分隔">${esc(p.sync.attempted.join(' '))}</textarea></div><label class="checkbox"><input type="checkbox" name="complete" required>我确认这两份列表是当前账号完整的历史记录（确无记录时允许留空）</label><p class="subtitle">导入与已保存题号合并，不会因漏填删除已知 AC。手动声明完整性会标记为“用户导入”。</p><p class="form-error" id="form-error"></p><div class="form-footer">${btn('取消','close')}<button class="btn primary" type="submit">核验题号并导入</button></div></form>`,{wide:true});}
-function planDialog(){const p=profile();pendingPlan=null;showModal(`${modalHeader('创建学习计划','按难度逐步提高，每档先模板再应用；题目会逐一安排到学习日。')}<form id="plan-form"><div class="form-grid"><div class="field wide"><label>计划名称</label><input name="name" maxlength="60" value="我的算法进阶计划" required></div><div class="field"><label>开始日期</label><input name="start" type="date" value="${dateKey()}" required></div><div class="field"><label>计划题数（最多 180）</label><input name="count" type="number" min="1" max="180" value="7" required></div><div class="field"><label>节点起点难度（选择星图节点时）</label><select name="startLevel" id="plan-start-level">${levelOptions(3)}</select></div><div class="field"><label>目标难度上限</label><select name="targetLevel" id="plan-target-level">${levelOptions(4)}</select><small>按起点到上限逐步选题；专题模式沿用下方各专题的起点。</small></div><div class="field"><label>每日可用分钟</label><input name="minutes" type="number" min="10" max="480" value="${p.preferences.minutes}" required></div><div class="field"><label>目标竞赛</label><select name="goal">${['CSP-J','CSP-S','NOIP','NOI','系统学习'].map(x=>`<option ${p.preferences.goal===x?'selected':''}>${x}</option>`).join('')}</select></div></div><label class="field-label">每周学习日</label><div>${['日','一','二','三','四','五','六'].map((d,i)=>`<label class="checkbox"><input name="days" type="checkbox" value="${i}" ${p.preferences.days.includes(i)?'checked':''}>周${d}</label>`).join('')}</div><p class="field-label mt16">选择专题与知识点</p><div class="field"><label for="plan-atlas-nodes">星图节点（可多选；选中后按节点关联筛选）</label><select id="plan-atlas-nodes" name="atlasNodeIds" multiple size="9">${atlasData.categories.map(c=>`<optgroup label="${esc((c.tree==='beginner'?'入门 / ':'进阶 / ')+c.name)}">${atlasData.nodes.filter(n=>n.category===c.id).map(n=>`<option value="${n.id}" ${n.id===planAtlasNode?'selected':''}>${esc(n.title)} · ${atlasData.coverage.find(v=>v.nodeId===n.id)?.total||0} 道关联候选</option>`).join('')}</optgroup>`).join('')}</select><small>按 Ctrl / Command 多选；节点总题量包含多种难度，去重后会再次计算可安排题数。无选中节点时使用下方专题设置。</small></div>${Object.entries(TOPICS).map(([id,n])=>`<div class="topic-choice"><div class="row"><label class="checkbox no-margin"><input type="checkbox" name="topics" value="${id}" ${id==='dp'?'checked':''}>${n}</label><select name="level-${id}" aria-label="${n}起点难度">${levelOptions(3)}</select></div><details><summary>展开知识点（仅完整单元参与选题）</summary><div class="chip-list">${KNOWLEDGE.filter(k=>k.topic===id).map(k=>`<label class="checkbox"><input type="checkbox" name="knowledge" value="${k.id}" checked>${esc(k.title)}</label>`).join('')}</div></details></div>`).join('')}<p class="subtitle">起点到目标范围内，由低难度向高难度递进，每一档先模板、后应用。模板题已经通过或不符合时间预算时不重复推荐；日期会避开休息日、已有任务和比赛。</p>${!reliable(p.sync)?`<div class="notice warn">尚无 24 小时内可靠完整的历史。建议先同步或导入。也可逐题明确确认从未做过，使用手动确认模式。</div><details><summary>手动确认指定单题从未做过</summary><div class="field"><label>填写题号（不默认批量确认）</label><textarea name="manualIdsText" rows="2" placeholder="例如 P1048 B2002"></textarea></div><label class="checkbox"><input name="confirmManual" type="checkbox">我逐题确认以上题号此前从未通过、尝试或安排</label></details>`:''}<p class="form-error" id="form-error"></p><div class="form-footer">${btn('取消','close')}<button class="btn primary" type="submit">预览去重后的计划 ${icon('arrow')}</button></div></form>`,{wide:true});}
-function previewPlan(config,manualIds){const result=generatePlan(profile(),bank,config,{manualIds});pendingPlan={config,manualIds};showModal(`${modalHeader('确认学习路线','已排除历史 AC、默认尝试题、本地 AC 和其他已安排题。')}<div class="notice ${result.shortage?'warn':''}">${result.shortage?`仅有 ${result.tasks.length} 道符合要求，缺少 ${result.shortage} 道。可接受此较短计划，或返回扩充题库 / 调整设置。`:`已找到 ${result.tasks.length} 道可训练新题。`}</div><div class="preview-list">${result.tasks.map(t=>`<div class="list-item"><span>${esc(t.date)} · <b>${esc(t.problemId)}</b> ${esc(problem(t.problemId)?.title)}</span><small>${esc(difficulty(problem(t.problemId)?.difficulty))} · ${esc(t.trainingStageLabel)}<br>${esc(t.verification)}</small></div>`).join('')}</div><p class="subtitle">${esc(config.topics.map(x=>TOPICS[x]).join(' / '))} · 目标 ${esc(config.goal)} · 每天最多 ${config.minutes} 分钟<br>本次实际难度：${result.levels.map(level=>difficulty(level)).join(' → ')}。按难度从低到高，同难度先模板再应用。${result.tasks[0].date} 至 ${result.tasks[result.tasks.length-1].date}，每个可用学习日一道题，避开已有任务与比赛。</p><div class="form-footer">${btn('重新设置','plan')} ${btn('确认创建 '+result.tasks.length+' 道计划','commit-plan','primary')}</div>`,{wide:true});}
-function passDialog(id){const p=profile(),t=p.tasks.find(x=>x.id===id);if(!t)return;const c=taskConflict(p,t);if(c){toast('发现历史冲突，请先更换题目。');return;}if(!reliable(p.sync)&&t.verification!=='单题手动确认'){toast('历史核验已过期，请先同步或明确确认本题未做过。');return;}showModal(`${modalHeader('记录这次通过','通过方式帮助你判断下一步，不用把 AC 等同于掌握。')}<form id="pass-form" data-task="${id}"><div class="field"><label>通过方式</label><select name="method">${['完全独立','少量提示','阅读题解后独立实现','参考代码','尚未理解'].map(x=>`<option>${x}</option>`).join('')}</select></div><div class="field"><label>实际用时（分钟）</label><input name="minutes" type="number" min="1" max="1440" value="${problem(t.problemId)?.estimatedMinutes||60}" required></div><label class="checkbox"><input type="checkbox" name="review" ${p.preferences.review?'checked':''}>非独立通过时，加入间隔复习</label><p class="form-error" id="form-error"></p><div class="form-footer">${btn('取消','close')}<button class="btn primary" type="submit">保存并解锁总结</button></div></form>`);}
+function planDialog(nodeId=''){
+  const p=profile();
+  pendingPlan=null;
+  const atlasMode=Boolean(nodeId);
+  const coverage=new Map(atlasData.coverage.map(item=>[item.nodeId,item.total]));
+  showModal(`${modalHeader('创建学习计划')}
+    <form id="plan-form" class="plan-form">
+      <div class="form-grid plan-fields">
+        <label class="field wide">计划名称
+          <input name="name" maxlength="60" value="${esc(atlasMode?atlasData.nodes.find(n=>n.id===nodeId)?.title+'专项计划':'我的算法进阶计划')}" required>
+        </label>
+        <label class="field">开始日期<input name="start" type="date" value="${dateKey()}" required></label>
+        <label class="field">题数<input name="count" type="number" min="1" max="180" value="7" required></label>
+        <label class="field">每日分钟<input name="minutes" type="number" min="10" max="480" value="${p.preferences.minutes}" required></label>
+        <label class="field">难度上限<select name="targetLevel" id="plan-target-level">${levelOptions(4)}</select></label>
+      </div>
+      <fieldset class="plan-section">
+        <legend>学习日</legend>
+        <div class="plan-days">
+          ${['一','二','三','四','五','六','日'].map((d,i)=>{
+            const day=(i+1)%7;
+            return `<label><input name="days" type="checkbox" value="${day}" ${p.preferences.days.includes(day)?'checked':''}><span>周${d}</span></label>`;
+          }).join('')}
+        </div>
+      </fieldset>
+      <fieldset class="plan-section">
+        <legend>训练范围</legend>
+        <div class="plan-modes">
+          <label><input type="radio" name="planMode" value="topics" ${atlasMode?'':'checked'}><span>按专题</span></label>
+          <label><input type="radio" name="planMode" value="atlas" ${atlasMode?'checked':''}><span>按星图节点</span></label>
+        </div>
+        <div id="plan-topics" ${atlasMode?'hidden':''}>
+          <div class="plan-choices">
+            ${Object.entries(TOPICS).map(([id,name])=>`<label><input type="checkbox" name="topics" value="${id}" ${id==='dp'?'checked':''}><span>${esc(name)}</span></label>`).join('')}
+          </div>
+          <details class="plan-options" id="plan-topic-options">
+            <summary>起点与知识点</summary>
+            <div class="plan-topics">
+              ${Object.entries(TOPICS).map(([id,name])=>`
+                <section class="plan-topic" data-topic="${id}">
+                  <label class="field">${esc(name)}起点难度<select name="level-${id}">${levelOptions(3)}</select></label>
+                  <div class="chip-list">
+                    ${KNOWLEDGE.filter(k=>k.topic===id).map(k=>`<label class="checkbox"><input type="checkbox" name="knowledge" value="${k.id}" checked>${esc(k.title)}</label>`).join('')}
+                  </div>
+                </section>`).join('')}
+            </div>
+          </details>
+        </div>
+        <div id="plan-atlas" ${atlasMode?'':'hidden'}>
+          <div class="form-grid">
+            <label class="field">搜索节点<input type="search" id="plan-node-search" placeholder="输入知识点名称"></label>
+            <label class="field">起点难度<select name="startLevel" id="plan-start-level">${levelOptions(3)}</select></label>
+          </div>
+          <div class="plan-nodes">
+            ${atlasData.categories.map(c=>`
+              <section data-node-group>
+                <h3>${c.tree==='beginner'?'入门':'进阶'} · ${esc(c.name)}</h3>
+                ${atlasData.nodes.filter(n=>n.category===c.id).map(n=>`<label data-plan-node><input type="checkbox" name="atlasNodeIds" value="${n.id}" ${n.id===nodeId?'checked':''}><span>${esc(n.title)}</span><small>${coverage.get(n.id)||0} 题</small></label>`).join('')}
+              </section>`).join('')}
+          </div>
+          <small id="plan-node-count"></small>
+          <p id="plan-node-empty" class="muted" hidden>未找到节点</p>
+        </div>
+      </fieldset>
+      <details class="plan-options">
+        <summary>更多设置</summary>
+        <label class="field">目标竞赛
+          <select name="goal">${['CSP-J','CSP-S','NOIP','NOI','系统学习'].map(x=>`<option ${p.preferences.goal===x?'selected':''}>${x}</option>`).join('')}</select>
+        </label>
+      </details>
+      ${reliable(p.sync)?'':`
+        <details class="plan-options">
+          <summary>历史未核验 · 手动确认题号</summary>
+          <label class="field">题号<textarea name="manualIdsText" rows="2" placeholder="例如 P1048 P1002"></textarea></label>
+          <label class="checkbox"><input name="confirmManual" type="checkbox">以上题目均未通过、尝试或安排</label>
+        </details>`}
+      <p class="form-error" id="form-error" role="alert"></p>
+      <div class="form-footer">
+        ${btn('取消','close','','type="button"')}
+        <button class="btn primary" type="submit">预览计划 ${icon('arrow')}</button>
+      </div>
+    </form>`,{wide:true});
+  modal.scrollTop=0;
+  updatePlanChoices($('#plan-form'));
+}
+
+function updatePlanChoices(form){
+  const atlasMode=form.elements.planMode.value==='atlas';
+  $('#plan-topics').hidden=atlasMode;
+  $('#plan-atlas').hidden=!atlasMode;
+  form.querySelectorAll('[data-topic]').forEach(topic=>{
+    topic.hidden=!form.querySelector('input[name="topics"][value="'+topic.dataset.topic+'"]').checked;
+  });
+  $('#plan-topic-options').hidden=!form.querySelector('input[name="topics"]:checked');
+  $('#plan-node-count').textContent='已选 '+form.querySelectorAll('input[name="atlasNodeIds"]:checked').length+' 个节点';
+}
+
+function filterPlanNodes(query){
+  const keyword=query.trim().toLowerCase();
+  let found=false;
+  for(const group of $('#plan-atlas').querySelectorAll('[data-node-group]')){
+    const category=group.querySelector('h3').textContent.toLowerCase();
+    const nodes=Array.from(group.querySelectorAll('[data-plan-node]'));
+    for(const node of nodes)node.hidden=!category.includes(keyword)&&!node.textContent.toLowerCase().includes(keyword);
+    group.hidden=nodes.every(node=>node.hidden);
+    found||=!group.hidden;
+  }
+  $('#plan-node-empty').hidden=found;
+}
+
+function previewPlan(config,manualIds,form){
+  const result=generatePlan(profile(),bank,config,{manualIds});
+  pendingPlan={config,manualIds,form};
+  showModal(`${modalHeader('预览计划',`${result.tasks.length} 道 · 每日 ${config.minutes} 分钟 · ${config.goal}`)}
+    ${result.shortage?`<p class="notice warn">符合条件 ${result.tasks.length} 道，还差 ${result.shortage} 道。</p>`:''}
+    <div class="preview-list plan-preview">
+      ${result.tasks.map(t=>{
+        const q=problem(t.problemId);
+        return `<div class="list-item plan-row">
+          <time datetime="${esc(t.date)}">${esc(t.date)}</time>
+          <span><small>${esc(t.problemId)}</small> ${esc(q?.title)}</span>
+          <div class="row wrap">${tag(difficulty(q?.difficulty),'d'+q?.difficulty)}${tag(t.trainingStageLabel)}${t.verification==='单题手动确认'?tag('手动确认','warn'):''}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="form-footer">${btn('返回修改','edit-plan')}${btn('创建计划','commit-plan','primary')}</div>`,{wide:true});
+  modal.scrollTop=0;
+}
+
+function readPlan(form,fd){
+  const atlasMode=fd.get('planMode')==='atlas';
+  const nodeIds=atlasMode?fd.getAll('atlasNodeIds'):[];
+  const topics=atlasMode
+    ?[...new Set(atlasData.nodes.filter(n=>nodeIds.includes(n.id)).map(n=>n.topic))]
+    :fd.getAll('topics');
+  if(atlasMode&&!nodeIds.length)throw new Error('请选择至少一个星图节点。');
+  if(!topics.length)throw new Error('请选择至少一个专题。');
+  const checkedKnowledge=new Set(fd.getAll('knowledge'));
+  const knowledgeIds=KNOWLEDGE.filter(k=>atlasMode||!topics.includes(k.topic)||checkedKnowledge.has(k.id)).map(k=>k.id);
+  if(!atlasMode&&!KNOWLEDGE.some(k=>topics.includes(k.topic)&&knowledgeIds.includes(k.id))&&
+    topics.some(topic=>KNOWLEDGE.some(k=>k.topic===topic)))throw new Error('请选择至少一个知识点。');
+  const levels=Object.fromEntries(topics.map(topic=>[topic,Number(fd.get('level-'+topic))]));
+  const config={
+    name:String(fd.get('name')).trim(),start:fd.get('start'),count:Number(fd.get('count')),
+    minutes:Number(fd.get('minutes')),days:fd.getAll('days').map(Number),topics,levels,
+    level:Number(fd.get('startLevel')),targetLevel:Number(fd.get('targetLevel')),difficultyMode:'progressive',
+    knowledgeIds,goal:fd.get('goal'),nodeIds,allowCatalog:knowledgeIds.length===KNOWLEDGE.length
+  };
+  const manual=parseIds(String(fd.get('manualIdsText')||''));
+  if(manual.rejected.length)throw new Error('无效题号：'+manual.rejected.join('、'));
+  if(manual.ids.length&&!fd.has('confirmManual'))throw new Error('请确认填写的题目均未做过。');
+  previewPlan(config,manual.ids,form);
+}
+function passDialog(id){const p=profile(),t=p.tasks.find(x=>x.id===id);if(!t)return;const c=taskConflict(p,t);if(c){toast('发现历史冲突，请先更换题目。');return;}if(!reliable(p.sync)&&t.verification!=='单题手动确认'){toast('历史核验已过期，请先同步或明确确认本题未做过。');return;}showModal(`${modalHeader('记录通过')}<form id="pass-form" data-task="${id}"><div class="field"><label>通过方式</label><select name="method">${['完全独立','少量提示','阅读题解后独立实现','参考代码','尚未理解'].map(x=>`<option>${x}</option>`).join('')}</select></div><div class="field"><label>实际用时（分钟）</label><input name="minutes" type="number" min="1" max="1440" value="${problem(t.problemId)?.estimatedMinutes||60}" required></div><label class="checkbox"><input type="checkbox" name="review" ${p.preferences.review?'checked':''}>非独立通过时，加入间隔复习</label><p class="form-error" id="form-error"></p><div class="form-footer">${btn('取消','close')}<button class="btn primary" type="submit">保存并解锁总结</button></div></form>`);}
 function reviewDialog(problemId=''){showModal(`${modalHeader('添加复习','旧题用于巩固，独立于每日新题。')}<form id="review-form"><div class="form-grid"><div class="field"><label>洛谷题号</label><input name="problemId" value="${esc(problemId)}" placeholder="例如 P1048" required></div><div class="field"><label>复习日期</label><input name="due" type="date" value="${addDays(dateKey(),1)}" required></div><div class="field"><label>主要错因</label><select name="reason">${['知识不足','算法识别','状态设计','复杂度','边界','实现','审题'].map(x=>`<option>${x}</option>`).join('')}</select></div><div class="field"><label>复习方式</label><select name="mode">${['回忆思想','重新推导','独立重写','变式练习'].map(x=>`<option>${x}</option>`).join('')}</select></div></div><p class="form-error" id="form-error"></p><div class="form-footer">${btn('取消','close')}<button class="btn primary">加入复习</button></div></form>`);}
 function addReview(id,{due=addDays(dateKey(),1),reason='知识不足',mode='独立重写'}={}){const p=profile();if(p.reviews.some(r=>r.problemId===id&&!r.done))return false;p.reviews.push({id:crypto.randomUUID(),problemId:id,due,reason,mode,step:0,done:false,createdAt:new Date().toISOString()});return true;}
 function editTaskDialog(id){const t=profile().tasks.find(x=>x.id===id);if(!t)return;showModal(`${modalHeader('调整任务',t.problemId+' · '+(problem(t.problemId)?.title||''))}<form id="edit-task-form" data-task="${id}"><div class="field"><label>训练日期</label><input name="date" type="date" value="${t.date}" required></div><div class="row wrap">${btn('更换同专题相同难度题','replace','',`data-id="${id}"`)}${btn('与前一未完成任务交换日期','move-earlier','small',`data-id="${id}"`)}</div><p class="subtitle">替换再次进行完整去重；没有可靠历史时请先同步或导入。原题若需保留，可先加入复习。</p><p class="form-error" id="form-error"></p><div class="form-footer">${btn('取消','close')}<button class="btn primary">保存日期</button></div></form>`);}
@@ -106,7 +333,7 @@ async function action(name,id,el){const p=profile();switch(name){
  case 'atlas-back':atlasUI.selected=null;render();break;
  case 'atlas-prev':atlasUI.problemPage=Math.max(0,atlasUI.problemPage-1);render();break;
  case 'atlas-next':atlasUI.problemPage=Math.min(Math.max(0,Math.ceil(nodeProblems(bank,id).length/50)-1),atlasUI.problemPage+1);render();break;
- case 'atlas-plan':planAtlasNode=id;planDialog();break;
+ case 'atlas-plan':planDialog(id);break;
  case 'public-problem':publicProblemDialog(id);break;
  case 'contest-refresh':await refreshContests();break;
  case 'contest-link':showModal(`${modalHeader('读取公开洛谷比赛','输入比赛链接或编号，核验公开元数据后再安排。')}<form id="contest-link-form"><div class="field"><label>比赛链接或编号</label><input name="link" placeholder="例如 https://www.luogu.com.cn/contest/373991" required></div><p class="form-error" id="form-error"></p><div class="form-footer">${btn('取消','close')}<button class="btn primary" type="submit">核验比赛信息</button></div></form>`);break;
@@ -120,7 +347,15 @@ async function action(name,id,el){const p=profile();switch(name){
  case 'sync':await syncHistory();break;
  case 'import-history':importHistoryDialog();break;
  case 'plan':planDialog();break;
- case 'commit-plan':if(pendingPlan){const r=generatePlan(p,bank,pendingPlan.config,{manualIds:pendingPlan.manualIds});p.plans.push(r.plan);p.tasks.push(...r.tasks);p.preferences.days=r.plan.days;p.preferences.minutes=r.plan.minutes;p.preferences.goal=r.plan.goal;pendingPlan=null;persist();modal.close();view='route';render();toast('计划已创建，所有新题均已去重。');}break;
+ case 'edit-plan':if(pendingPlan){
+   const {form}=pendingPlan;
+   showModal(modalHeader('创建学习计划'),{wide:true});
+   modal.append(form);
+   modal.scrollTop=0;
+   form.elements.name.focus();
+   pendingPlan=null;
+ }break;
+ case 'commit-plan':if(pendingPlan){const r=generatePlan(p,bank,pendingPlan.config,{manualIds:pendingPlan.manualIds});p.plans.push(r.plan);p.tasks.push(...r.tasks);p.preferences.days=r.plan.days;p.preferences.minutes=r.plan.minutes;p.preferences.goal=r.plan.goal;pendingPlan=null;persist();modal.close();view='route';render();toast('计划已创建。');}break;
  case 'open-task':closeModal();openTask(id);break;
  case 'go-route':navigate('route');break;
  case 'task-tab':tab=id;render();break;
@@ -160,7 +395,7 @@ async function action(name,id,el){const p=profile();switch(name){
  case 'export-records':{const rows=[['题号','题名','计划日期','状态','通过时间','通过方式','分钟','历史核验'],...p.tasks.map(t=>[t.problemId,problem(t.problemId)?.title||'',t.date,t.status,t.passedAt||'',t.method||'',t.minutes||0,t.verification])];download('DailyOI-学习记录-'+dateKey()+'.csv','\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');break;}
 }}
 function bankFiltered(){const query=bankQuery.trim().toLowerCase();if(/^[pbu]\d+$/.test(query))return bank.filter(q=>q.problemId.toLowerCase()===query);return bank.filter(q=>!query||[q.problemId,q.title,TOPICS[q.topic],difficulty(q.difficulty),...q.tags].join(' ').toLowerCase().includes(query));}
-function showBankPage(){const found=bankFiltered(),count=Math.max(1,Math.ceil(found.length/100)),page=Math.min(bankPage,count-1);bankPage=page;const slice=found.slice(page*100,(page+1)*100);showModal(`${modalHeader('洛谷本地题库目录',`题库已完成 ${countCompleted(bank,completedProblemIds(profile()))} / ${bank.length} · 当前筛选 ${countCompleted(found,completedProblemIds(profile()))} / ${found.length} · 第 ${page+1}/${count} 页`)}<div class="field"><label for="catalog-search">按题号、题名、官方标签、专题或难度搜索</label><input id="catalog-search" value="${esc(bankQuery)}" placeholder="例如 P1048、背包、提高、动态规划"></div><div class="table-scroll"><table><thead><tr><th>题号</th><th>题名</th><th>难度 / 标签</th><th>标记</th></tr></thead><tbody>${slice.map(q=>`<tr><td><a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${esc(q.problemId)} ↗</a></td><td class="title-cell">${esc(q.title)}</td><td>${esc(difficulty(q.difficulty))}<br>${esc(q.tags.slice(0,4).join(' / '))}</td><td>${tag(q.editorialStatus==='metadata-only'?'个性化教学待编辑':'教学内容已编写',q.editorialStatus==='metadata-only'?'warn':'good')}</td></tr>`).join('')||'<tr><td colspan="4">没有匹配题目。</td></tr>'}</tbody></table></div><div class="form-footer">${btn('上一页','bank-prev','small',page?'':'disabled')}${btn('下一页','bank-next','small',page+1<count?'':'disabled')}${btn('完成','close')}</div>`,{wide:true});const input=$('#catalog-search');input?.focus();input?.setSelectionRange(input.value.length,input.value.length);}
+function showBankPage(){const found=bankFiltered(),count=Math.max(1,Math.ceil(found.length/100)),page=Math.min(bankPage,count-1);bankPage=page;const slice=found.slice(page*100,(page+1)*100);showModal(`${modalHeader('洛谷本地题库目录',`题库已完成 ${countCompleted(bank,completedProblemIds(profile()))} / ${bank.length} · 当前筛选 ${countCompleted(found,completedProblemIds(profile()))} / ${found.length} · 第 ${page+1}/${count} 页`)}<div class="field"><label for="catalog-search">按题号、题名、官方标签、专题或难度搜索</label><input id="catalog-search" value="${esc(bankQuery)}" placeholder="例如 P1048、背包、提高、动态规划"></div><div class="table-scroll"><table><thead><tr><th>题号</th><th>题名</th><th>难度 / 标签</th><th>AC 后总结</th></tr></thead><tbody>${slice.map(q=>`<tr><td><a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${esc(q.problemId)} ↗</a></td><td class="title-cell">${esc(q.title)}</td><td>${esc(difficulty(q.difficulty))}<br>${esc(q.tags.slice(0,4).join(' / '))}</td><td>${SUMMARIES[q.problemId]||q.editorialStatus!=='metadata-only'?tag('已收录','good'):''}</td></tr>`).join('')||'<tr><td colspan="4">没有匹配题目。</td></tr>'}</tbody></table></div><div class="form-footer">${btn('上一页','bank-prev','small',page?'':'disabled')}${btn('下一页','bank-next','small',page+1<count?'':'disabled')}${btn('完成','close')}</div>`,{wide:true});const input=$('#catalog-search');input?.focus();input?.setSelectionRange(input.value.length,input.value.length);}
 function mergeBank(base,custom=[]){const m=new Map(base.map(q=>[q.problemId,q]));for(const q of custom)m.set(q.problemId,q);return [...m.values()];}
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-action],[data-nav]');if(!el)return;try{if(el.dataset.nav){navigate(el.dataset.nav);return;}await action(el.dataset.action,el.dataset.id,el);}catch(error){toast(error.message);}});
 document.addEventListener('submit',async e=>{
@@ -168,8 +403,8 @@ document.addEventListener('submit',async e=>{
  switch(f.id){
  case 'bind-form':{const uid=String(fd.get('uid')).trim();if(!/^[1-9]\d{0,9}$/.test(uid))throw new Error('请输入正确的数字 UID。');if(!state.profiles[uid])state.profiles[uid]=newProfile(uid,String(fd.get('name')||'').trim());state.activeUid=uid;selectedTask=null;selectedKnowledge=null;closeAllowed=true;persist();modal.close();render();if(fd.has('sync'))await syncHistory();else toast('已建立学习空间。请先导入完整历史再创建计划。');break;}
  case 'history-form':{const passed=parseIds(fd.get('passed')),attempted=parseIds(fd.get('attempted'));if(!fd.has('complete'))throw new Error('请确认列表完整性。');if(passed.rejected.length||attempted.rejected.length)throw new Error('以下内容不是有效题号，请检查：'+[...passed.rejected,...attempted.rejected].slice(0,12).join('、'));p.sync=mergeSync(p.sync,{passed:passed.ids,attempted:attempted.ids,complete:true,source:'用户导入 · 用户声明完整历史 · 合并保留已知题号'});persist();modal.close();render();toast('已导入完整历史记录。');break;}
- case 'plan-form':{const topics=fd.getAll('topics'),levels=Object.fromEntries(topics.map(t=>[t,Number(fd.get('level-'+t))]));const config={name:String(fd.get('name')).trim(),start:fd.get('start'),count:Number(fd.get('count')),minutes:Number(fd.get('minutes')),days:fd.getAll('days').map(Number),topics,levels,level:Number(fd.get('startLevel')||3),targetLevel:Number(fd.get('targetLevel')||4),difficultyMode:'progressive',knowledgeIds:fd.getAll('knowledge'),goal:fd.get('goal'),nodeIds:fd.getAll('atlasNodeIds').filter(id=>atlasData.nodes.some(n=>n.id===id)),allowCatalog:fd.getAll('knowledge').length===KNOWLEDGE.length};if(config.nodeIds.length){config.topics=[...new Set(config.nodeIds.map(id=>atlasData.nodes.find(n=>n.id===id)?.topic).filter(Boolean))];config.name=config.nodeIds.length===1?atlasData.nodes.find(n=>n.id===config.nodeIds[0]).title+'专项计划':config.name;}if(!config.knowledgeIds.length&&!config.nodeIds.length)throw new Error('请至少选择一个知识单元。');const manualText=String(fd.get('manualIdsText')||'').trim(),manual=parseIds(manualText);if(manual.rejected.length)throw new Error('手动确认包含无效题号：'+manual.rejected.join('、'));if(manual.ids.length&&!fd.has('confirmManual'))throw new Error('请勾选确认这些指定题号从未做过。');previewPlan(config,manual.ids);break;}
- case 'pass-form':{const t=p.tasks.find(x=>x.id===f.dataset.task);if(!t||taskConflict(p,t)||(!reliable(p.sync)&&t.verification!=='单题手动确认'))throw new Error('任务核验状态已变化，请重新核验。');t.status='已通过';t.passedAt=dateKey()+'T'+new Date().toTimeString().slice(0,8);t.method=fd.get('method');t.minutes=Number(fd.get('minutes'));if(!p.localAC.includes(t.problemId))p.localAC.push(t.problemId);if(fd.has('review')&&t.method!=='完全独立')addReview(t.problemId);persist();modal.close();selectedTask=t.id;view='today';tab='summary';render();toast('已记录通过。现在用自己的话总结一次。');break;}
+ case 'plan-form':readPlan(f,fd);break;
+ case 'pass-form':{const t=p.tasks.find(x=>x.id===f.dataset.task);if(!t||taskConflict(p,t)||(!reliable(p.sync)&&t.verification!=='单题手动确认'))throw new Error('任务核验状态已变化，请重新核验。');t.status='已通过';t.passedAt=dateKey()+'T'+new Date().toTimeString().slice(0,8);t.method=fd.get('method');t.minutes=Number(fd.get('minutes'));if(!p.localAC.includes(t.problemId))p.localAC.push(t.problemId);if(fd.has('review')&&t.method!=='完全独立')addReview(t.problemId);persist();modal.close();selectedTask=t.id;view='today';tab='summary';render();toast('已记录通过。');break;}
  case 'review-form':{const id=normalizeId(fd.get('problemId'));if(!addReview(id,{due:fd.get('due'),reason:fd.get('reason'),mode:fd.get('mode')}))throw new Error('此题已有待完成的复习安排。');persist();modal.close();view='review';render();toast('已加入独立复习队列。');break;}
  case 'edit-task-form':{const t=p.tasks.find(x=>x.id===f.dataset.task);if(t){t.date=fd.get('date');persist();modal.close();render();toast('任务日期已保存。');}break;}
  case 'contest-link-form':{const text=String(fd.get('link')||'').trim(),match=text.match(/(?:\/contest\/)?([1-9]\d{0,9})(?:[/?#].*)?$/);if(!match)throw new Error('比赛链接或编号不正确。');const button=f.querySelector('button[type=submit]');button.disabled=true;try{const c=await api('/api/contest?id='+match[1]);contestFeed.items=contestFeed.items.filter(x=>x.id!==c.id).concat(c);contestDialog(c.id);}finally{button.disabled=false;}break;}
@@ -183,6 +418,7 @@ document.addEventListener('submit',async e=>{
 document.addEventListener('change',async e=>{const el=e.target,p=profile();try{
  if(el.id==='task-status'){const t=p.tasks.find(x=>x.id===el.dataset.task);if(el.value==='已通过'){el.value=t.status;passDialog(t.id);}else if(t.status==='已通过'){el.value=t.status;toast('请使用“撤销本地 AC”修改通过记录。');}else{t.status=el.value;persist();render();}}
  if(el.dataset.mastery){const key=el.dataset.mastery,value=Number(el.value);p.mastery[key]=value;p.events.push({type:'mastery',date:dateKey(),key,value});persist();toast('知识掌握度已保存。');}
+ if(el.form?.id==='plan-form'&&['planMode','topics','atlasNodeIds'].includes(el.name))updatePlanChoices(el.form);
  if(el.id==='plan-start-level'||el.name?.startsWith('level-')){const end=$('#plan-target-level');if(end&&Number(end.value)<Number(el.value))end.value=el.value;}
  if(el.id==='atlas-tree'){atlasUI.tree=el.value;atlasUI.category='';render();}
  if(el.id==='atlas-category'){atlasUI.category=el.value;render();}
@@ -192,7 +428,7 @@ document.addEventListener('change',async e=>{const el=e.target,p=profile();try{
  if(el.id==='calendar-month'&&el.value){calendarDate=new Date(el.value+'-01T12:00:00');render();}
  if(el.id==='history-file'&&el.files[0]){const file=el.files[0];if(file.size>60e6)throw new Error('文件最多 60 MB。');const text=(await file.text()).replace(/^\ufeff/,'');const parsed=parseHistoryFile(text,file.name);if(parsed.uid&&parsed.uid!==p.uid)throw new Error('导入文件 UID 与当前账号不一致。');$('#history-passed').value=parsed.passed.join(' ');$('#history-attempted').value=parsed.attempted.join(' ');}
  }catch(err){const msg=$('#form-error');if(msg)msg.textContent=err.message;else toast(err.message);}});
-document.addEventListener('input',e=>{const el=e.target,p=profile();if(el.id==='atlas-search'){atlasUI.query=el.value;render();const q=$('#atlas-search');q?.focus();q?.setSelectionRange(q.value.length,q.value.length);return;}if(el.id==='catalog-search'){bankQuery=el.value;bankPage=0;showBankPage();return;}if(!p)return;if(el.dataset.note||el.dataset.answer){const key=el.dataset.note||'answer:'+el.dataset.answer;p.notes[key]=el.value;const status=$('#note-status');if(status)status.textContent='正在保存…';const preview=$('#note-preview');if(preview&&el.dataset.note)preview.innerHTML=markdown(el.value);clearTimeout(saveTimer);saveTimer=setTimeout(()=>{persist();if(status)status.textContent='已自动保存到本机';},400);}});
+document.addEventListener('input',e=>{const el=e.target,p=profile();if(el.id==='plan-node-search'){filterPlanNodes(el.value);return;}if(el.id==='atlas-search'){atlasUI.query=el.value;render();const q=$('#atlas-search');q?.focus();q?.setSelectionRange(q.value.length,q.value.length);return;}if(el.id==='catalog-search'){bankQuery=el.value;bankPage=0;showBankPage();return;}if(!p)return;if(el.dataset.note||el.dataset.answer){const key=el.dataset.note||'answer:'+el.dataset.answer;p.notes[key]=el.value;const status=$('#note-status');if(status)status.textContent='正在保存…';const preview=$('#note-preview');if(preview&&el.dataset.note)preview.innerHTML=markdown(el.value);clearTimeout(saveTimer);saveTimer=setTimeout(()=>{persist();if(status)status.textContent='已自动保存到本机';},400);}});
 window.addEventListener('pagehide',()=>{if(loaded){try{localStorage.setItem('dailyoi-v1',JSON.stringify(state));}catch{}}});
 modal.addEventListener('cancel',e=>{if(!closeAllowed)e.preventDefault();});
 async function init(){

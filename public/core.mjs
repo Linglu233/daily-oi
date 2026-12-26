@@ -144,14 +144,15 @@ export function validateBank(value){
  const seen=new Set();return expandCatalog(value).map((q)=>{
  const id=normalizeId(q.problemId);if(!/^[PBU]\d+$/.test(id))throw new Error(id+' 不是洛谷本地 P/B/U 题');if(seen.has(id))throw new Error('题库中有重复题号：'+id);seen.add(id);
  if(/USACO|Codeforces|AtCoder|SPOJ|UVa|UVA|Topcoder|\bPOJ\b|\bHDU\b|OpenJudge|BSGS|离散对数|Pollard|大整数分解/i.test(q.title||'')||(q.tags||[]).some(t=>/USACO|Codeforces|AtCoder|SPOJ|UVa|UVA|Topcoder|\bPOJ\b|\bHDU\b|OpenJudge/i.test(t)))throw new Error(id+' 含有已排除的外站来源标记');
- for(const k of ['title','topic','selectionReason','postSummary'])if(typeof q[k]!=='string'||!q[k].trim())throw new Error(id+' 缺少 '+k);
+ const metadataOnly=q.editorialStatus==='metadata-only';
+ for(const k of metadataOnly?['title','topic']:['title','topic','selectionReason','postSummary'])if(typeof q[k]!=='string'||!q[k].trim())throw new Error(id+' 缺少 '+k);
  if(!Number.isInteger(q.difficulty)||q.difficulty<1||q.difficulty>8||!Number.isFinite(q.estimatedMinutes)||q.estimatedMinutes<1)throw new Error(id+' 难度或时长不正确');
  if(q.type==='U'&&(!q.publicProblemVerified||!q.acceptLanguages?.length))throw new Error(id+' 缺少公开 U 题可提交信息核验');
- for(const k of ['tags','prerequisites','learningObjectives','hints','thinkingPatterns','commonMistakes','selfCheck','relatedProblems'])if(!Array.isArray(q[k])||!q[k].length&&!(k==='relatedProblems'&&q.editorialStatus==='metadata-only'))throw new Error(id+' 缺少 '+k);
+ for(const k of ['tags','prerequisites','learningObjectives','hints','thinkingPatterns','commonMistakes','selfCheck','relatedProblems'])if(!Array.isArray(q[k])||!q[k].length&&!metadataOnly)throw new Error(id+' 缺少 '+k);
  if(q.editorialStatus==='metadata-only'&&(!['P','B','U'].includes(q.type)||q.flag!==5||q.localJudge!==true||!Array.isArray(q.officialTagIds)||!Number.isFinite(q.totalSubmit)||q.totalSubmit<0||!Number.isFinite(q.totalAccepted)||q.totalAccepted<0))throw new Error(id+' 的洛谷本地提交标志或目录来源不合法');
  if(q.editorialStatus!==undefined&&!['metadata-only','curated'].includes(q.editorialStatus))throw new Error(id+' 的教学编辑状态不合法');
  if(q.editorialStatus==='curated'&&(q.type!=='P'||q.flag!==5||q.localJudge!==true))throw new Error(id+' 的精选题洛谷本地来源不合法');
- if(!q.preLearning?.idea||!q.preLearning?.code||!q.preLearning?.complexity)throw new Error(id+' 缺少前置教学');
+ if(!metadataOnly&&(!q.preLearning?.idea||!q.preLearning?.code||!q.preLearning?.complexity))throw new Error(id+' 缺少前置教学');
  if(q.verificationStatus!=='verified'||!q.source?.url||!q.source?.verifiedAt)throw new Error(id+' 尚未填写核验来源与时间');
  for(const r of q.relatedProblems){if(!r||typeof r.title!=='string'||r.url!==`https://www.luogu.com.cn/problem/${normalizeId(r.problemId)}`)throw new Error(id+' 的变式链接不合法');}
  if(q.source.url!==`https://www.luogu.com.cn/problem/${id}`||Number.isNaN(Date.parse(q.source.verifiedAt)))throw new Error(id+' 的核验来源不合法');
